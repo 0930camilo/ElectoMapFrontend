@@ -1,0 +1,20 @@
+<section class="panel map-panel">
+  <div class="map-heading">
+    <div>
+      <h2>Ubicación de cabeceras</h2>
+      <p class="muted">
+        {{ geolocatedCabeceras.length }} de {{ cabeceras.length }} cabeceras con coordenadas · Arrastra para moverte y usa la rueda para acercar o alejar
+      </p>
+    </div>
+    <span class="map-marker-icon" aria-hidden="true">⌖</span>
+  </div>
+  <div class="map-frame">
+    <div #mapElement class="map-canvas" role="region" aria-label="Mapa de ubicación de cabeceras"></div>
+    @if (!geolocatedCabeceras.length) {
+      <div class="map-empty" role="status">
+        <strong>No hay ubicaciones para mostrar</strong>
+        <span>La API aún no entrega coordenadas válidas para estas cabeceras.</span>
+      </div>
+    }
+  </div>
+</section>

@@ -3,6 +3,8 @@ export interface Cabecera {
   nombre: string;
   descripcion?: string;
   zona?: string;
+  latitud?: number | null;
+  longitud?: number | null;
   estado: string;
   administradorUsername?: string;
   lideresAsignados?: number;

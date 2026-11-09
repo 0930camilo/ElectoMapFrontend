@@ -19,13 +19,14 @@ import { Leader } from './module/lideres/model/leader.model';
 import { AssignmentHistory, OcrCensoResult, Voter } from './module/votantes/model/voter.model';
 import { ImportValidation } from './module/importaciones/model/import.model';
 import { VotanteService } from './module/votantes/services/votante.service';
+import { CabecerasMapComponent } from './shared/components/cabeceras-map/cabeceras-map';
 
 type Section = 'dashboard' | 'cabeceras' | 'lideres' | 'votantes' | 'importaciones' | 'auditoria';
 type Entity = 'cabecera' | 'lider' | 'votante';
 
 @Component({
   selector: 'app-root',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, CabecerasMapComponent],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
@@ -63,6 +64,7 @@ export class App {
   totalElements = 0;
   dashboard: DashboardSummary | null = null;
   cabeceras: Cabecera[] = [];
+  cabecerasMapa: Cabecera[] = [];
   cabeceraOptions: Cabecera[] = [];
   lideres: Leader[] = [];
   leaderOptions: Leader[] = [];
@@ -105,10 +107,13 @@ export class App {
     ]);
   }
   private async loadAllCabeceras(): Promise<Cabecera[]> {
-    const first = await firstValueFrom(this.cabeceraApi.list(0, 100));
+    return this.fetchAllCabeceras();
+  }
+  private async fetchAllCabeceras(filters: Record<string, string> = {}): Promise<Cabecera[]> {
+    const first = await firstValueFrom(this.cabeceraApi.list(0, 100, filters));
     const items = [...(first.content ?? [])];
     for (let index = 1; index < (first.totalPages ?? 1); index++) {
-      const next = await firstValueFrom(this.cabeceraApi.list(index, 100));
+      const next = await firstValueFrom(this.cabeceraApi.list(index, 100, filters));
       items.push(...(next.content ?? []));
     }
     return items;
@@ -687,13 +692,14 @@ export class App {
   }
 
   private async loadCabeceras(): Promise<void> {
-    const result = await firstValueFrom(this.cabeceraApi.list(
-      this.page,
-      this.size,
-      this.cleanFilters(this.cabeceraFilters),
-    ));
+    const filters = this.cleanFilters(this.cabeceraFilters);
+    const [result, mapRows] = await Promise.all([
+      firstValueFrom(this.cabeceraApi.list(this.page, this.size, filters)),
+      this.fetchAllCabeceras(filters),
+    ]);
     this.setPage(result);
     this.cabeceras = result.content ?? [];
+    this.cabecerasMapa = mapRows;
   }
   private async loadLideres(): Promise<void> {
     const result = await firstValueFrom(this.liderApi.list(this.page, this.size));
