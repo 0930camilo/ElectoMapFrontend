@@ -12,12 +12,21 @@ import {
   SimpleChanges,
   ViewChild,
   inject,
+  signal,
 } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import type { LayerGroup, Map as LeafletMap } from 'leaflet';
 import { Cabecera } from '../../../module/cabeceras/model/cabecera.model';
 
+interface LocationResult {
+  id: string;
+  label: string;
+  coordinates: [number, number];
+}
+
 @Component({
   selector: 'app-cabeceras-map',
+  imports: [FormsModule],
   templateUrl: './cabeceras-map.html',
   styleUrl: './cabeceras-map.css',
 })
@@ -28,11 +37,17 @@ export class CabecerasMapComponent implements AfterViewInit, OnChanges, OnDestro
   @Output() pointSelected = new EventEmitter<[number, number]>();
   @ViewChild('mapElement', { static: true }) private mapElement!: ElementRef<HTMLDivElement>;
 
+  searchQuery = '';
+  readonly searchingLocation = signal(false);
+  readonly locationSearchError = signal('');
+  readonly locationResults = signal<LocationResult[]>([]);
   private readonly platformId = inject(PLATFORM_ID);
   private leaflet?: typeof import('leaflet');
   private map?: LeafletMap;
   private markers?: LayerGroup;
   private selectedMarker?: LayerGroup;
+  private static lastGeocodingRequestAt = 0;
+  private searchController?: AbortController;
 
   get geolocatedCabeceras(): Cabecera[] {
     return this.cabeceras.filter(cabecera => this.coordinatesFor(cabecera) !== null);
@@ -47,7 +62,60 @@ export class CabecerasMapComponent implements AfterViewInit, OnChanges, OnDestro
   }
 
   ngOnDestroy(): void {
+    this.searchController?.abort();
     this.map?.remove();
+  }
+
+  async searchLocation(): Promise<void> {
+    const query = this.searchQuery.trim();
+    this.locationSearchError.set('');
+    this.locationResults.set([]);
+
+    if (query.length < 3) {
+      this.locationSearchError.set('Escribe al menos 3 caracteres para buscar un lugar.');
+      return;
+    }
+
+    this.searchController?.abort();
+    const controller = new AbortController();
+    this.searchController = controller;
+    this.searchingLocation.set(true);
+
+    try {
+      const wait = Math.max(0, 1000 - (Date.now() - CabecerasMapComponent.lastGeocodingRequestAt));
+      if (wait) await new Promise(resolve => setTimeout(resolve, wait));
+      if (controller.signal.aborted) return;
+
+      CabecerasMapComponent.lastGeocodingRequestAt = Date.now();
+      const params = new URLSearchParams({
+        q: query,
+        format: 'jsonv2',
+        limit: '5',
+        addressdetails: '1',
+        'accept-language': 'es',
+      });
+      const response = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, {
+        signal: controller.signal,
+        headers: { Accept: 'application/json' },
+      });
+      if (!response.ok) throw new Error('location-search-failed');
+
+      const results = this.parseLocationResults(await response.json());
+      this.locationResults.set(results);
+      if (!results.length) this.locationSearchError.set('No se encontraron lugares. Prueba con otro nombre.');
+    } catch (cause) {
+      if (cause instanceof DOMException && cause.name === 'AbortError') return;
+      this.locationSearchError.set('No fue posible buscar el lugar. Revisa tu conexión e inténtalo de nuevo.');
+    } finally {
+      if (this.searchController === controller) {
+        this.searchController = undefined;
+        this.searchingLocation.set(false);
+      }
+    }
+  }
+
+  centerOnResult(result: LocationResult): void {
+    this.map?.setView(result.coordinates, 15, { animate: true });
   }
 
   private async initializeMap(): Promise<void> {
@@ -152,5 +220,33 @@ export class CabecerasMapComponent implements AfterViewInit, OnChanges, OnDestro
     ) return null;
 
     return [latitude, longitude];
+  }
+
+  private parseLocationResults(data: unknown): LocationResult[] {
+    if (!Array.isArray(data)) return [];
+
+    return data.flatMap((item: unknown, index: number) => {
+      if (!this.isRecord(item)) return [];
+      const result = item;
+      const latitude = Number(result['lat']);
+      const longitude = Number(result['lon']);
+      if (
+        typeof result['display_name'] !== 'string'
+        || !Number.isFinite(latitude)
+        || !Number.isFinite(longitude)
+        || latitude < -90 || latitude > 90
+        || longitude < -180 || longitude > 180
+      ) return [];
+
+      return [{
+        id: String(result['place_id'] ?? index),
+        label: result['display_name'],
+        coordinates: [latitude, longitude] as [number, number],
+      }];
+    });
+  }
+
+  private isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null;
   }
 }

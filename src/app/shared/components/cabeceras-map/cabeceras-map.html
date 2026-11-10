@@ -4,14 +4,59 @@
       <h2>{{ selectionMode ? 'Selecciona la ubicación' : 'Ubicación de cabeceras' }}</h2>
       <p class="muted">
         @if (selectionMode) {
-          Haz clic en el mapa para marcar el punto. Arrastra para moverte y usa la rueda para acercar o alejar.
+          Busca un lugar para centrar el mapa y haz clic en el punto exacto. Puedes corregirlo haciendo clic de nuevo.
         } @else {
-          {{ geolocatedCabeceras.length }} de {{ cabeceras.length }} cabeceras con coordenadas · Arrastra para moverte y usa la rueda para acercar o alejar
+          {{ geolocatedCabeceras.length }} de {{ cabeceras.length }} cabeceras con coordenadas · Busca una ciudad para centrar el mapa o arrástralo para explorar.
         }
       </p>
     </div>
     <span class="map-marker-icon" aria-hidden="true">⌖</span>
   </div>
+  <div class="location-search" role="search">
+    <label class="location-search-field">Ciudad, municipio o dirección
+      <input
+        name="locationSearch"
+        [(ngModel)]="searchQuery"
+        [ngModelOptions]="{ standalone: true }"
+        placeholder="Ej. Sincelejo, Sucre"
+        autocomplete="off"
+        (keydown.enter)="$event.preventDefault(); searchLocation()">
+    </label>
+    <button class="button primary location-search-button" type="button" (click)="searchLocation()" [disabled]="searchingLocation()">
+      {{ searchingLocation() ? 'Buscando…' : 'Buscar lugar' }}
+    </button>
+  </div>
+  @if (searchingLocation()) {
+    <div class="location-search-status" role="status"><span class="search-spinner" aria-hidden="true"></span> Buscando lugares…</div>
+  }
+  @if (locationSearchError()) {
+    <p class="location-search-error" role="status">{{ locationSearchError() }}</p>
+  }
+  @if (locationResults().length) {
+    <div class="location-results" aria-label="Resultados de búsqueda">
+      @for (result of locationResults(); track result.id) {
+        <button type="button" class="location-result" (click)="centerOnResult(result)">
+          <span aria-hidden="true">⌖</span><span>{{ result.label }}</span><small>Ver en el mapa</small>
+        </button>
+      }
+    </div>
+  }
+  <p class="geocoding-attribution">Búsqueda de lugares proporcionada por OpenStreetMap.</p>
+  @if (selectionMode) {
+    <div class="location-selection" [class.has-location]="selectedCoordinates">
+      <span class="selection-status-icon" aria-hidden="true">{{ selectedCoordinates ? '✓' : '!' }}</span>
+      <span>
+        <strong>{{ selectedCoordinates ? 'Ubicación seleccionada' : 'Falta seleccionar la ubicación' }}</strong>
+        <small>
+          @if (selectedCoordinates) {
+            Haz clic en otro punto del mapa si quieres corregirla antes de guardar.
+          } @else {
+            Busca un lugar y después haz clic en el mapa para fijar el punto exacto.
+          }
+        </small>
+      </span>
+    </div>
+  }
   <div class="map-frame">
     <div #mapElement class="map-canvas" [class.selectable]="selectionMode" role="region" [attr.aria-label]="selectionMode ? 'Mapa para seleccionar la ubicación de la cabecera' : 'Mapa de ubicación de cabeceras'"></div>
     @if (!selectionMode && !geolocatedCabeceras.length) {
