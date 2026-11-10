@@ -52,6 +52,7 @@ export class App {
   error = '';
   notice = '';
   modal: Entity | null = null;
+  modalSaving = false;
   profileModalOpen = false;
   profileLoading = false;
   profileError = '';
@@ -65,6 +66,7 @@ export class App {
   dashboard: DashboardSummary | null = null;
   cabeceras: Cabecera[] = [];
   cabecerasMapa: Cabecera[] = [];
+  cabeceraCoordinates: [number, number] | null = null;
   cabeceraOptions: Cabecera[] = [];
   lideres: Leader[] = [];
   leaderOptions: Leader[] = [];
@@ -160,6 +162,13 @@ export class App {
     this.importLeaderId = selected ? String(selected.id) : '';
   }
   get displayName(): string { return this.auth.user()?.username ?? ''; }
+  selectCabeceraPoint(coordinates: [number, number]): void {
+    const latitude = Number(coordinates[0].toFixed(6));
+    const longitude = Number(coordinates[1].toFixed(6));
+    this.cabeceraCoordinates = [latitude, longitude];
+    this.form['latitud'] = String(latitude);
+    this.form['longitud'] = String(longitude);
+  }
   get sectionTitle(): string {
     return ({
       dashboard: 'Resumen general', cabeceras: 'Cabeceras',
@@ -344,6 +353,7 @@ export class App {
     this.modal = entity;
     this.editingId = null;
     this.form = this.initialForm(entity);
+    if (entity === 'cabecera') this.cabeceraCoordinates = null;
     if (entity === 'votante') this.resetOcr();
     this.clearMessage();
     if (entity === 'lider') void this.run(async () => {
@@ -359,7 +369,14 @@ export class App {
     this.editingId = value.id;
     if (entity === 'cabecera') {
       const row = value as Cabecera;
-      this.form = { nombre: row.nombre, descripcion: row.descripcion ?? '', zona: row.zona ?? '' };
+      this.form = {
+        nombre: row.nombre,
+        descripcion: row.descripcion ?? '',
+        zona: row.zona ?? '',
+        latitud: row.latitud === null || row.latitud === undefined ? '' : String(row.latitud),
+        longitud: row.longitud === null || row.longitud === undefined ? '' : String(row.longitud),
+      };
+      this.cabeceraCoordinates = this.validCoordinates(row.latitud, row.longitud);
     } else if (entity === 'lider') {
       const row = value as Leader;
       this.form = {
@@ -388,6 +405,7 @@ export class App {
   }
 
   closeModal(): void {
+    if (this.modalSaving) return;
     this.modal = null;
     this.editingId = null;
     this.resetOcr();
@@ -451,6 +469,18 @@ export class App {
     const entity = this.modal;
     const id = this.editingId ?? undefined;
     const value = { ...this.form };
+    if (entity === 'cabecera') {
+      const latitude = Number(value['latitud']);
+      const longitude = Number(value['longitud']);
+      if (!value['latitud'] || !value['longitud']
+        || !Number.isFinite(latitude) || latitude < -90 || latitude > 90
+        || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+        this.error = 'Selecciona un punto válido en el mapa para definir la latitud y longitud.';
+        return;
+      }
+      value['latitud'] = String(latitude);
+      value['longitud'] = String(longitude);
+    }
     if (entity === 'lider' && !value['cabeceraId']) {
       this.error = 'Busca y selecciona una cabecera válida.';
       return;
@@ -467,10 +497,16 @@ export class App {
       this.error = 'La nueva contraseña debe tener entre 12 y 72 caracteres.';
       return;
     }
-    await this.run(async () => {
-      switch (entity) {
+    this.modalSaving = true;
+    try {
+      await this.run(async () => {
+        switch (entity) {
         case 'cabecera':
-          await firstValueFrom(this.cabeceraApi.save(value, id));
+          await firstValueFrom(this.cabeceraApi.save({
+            ...value,
+            latitud: Number(value['latitud']),
+            longitud: Number(value['longitud']),
+          }, id));
           await this.loadCabeceras();
           break;
         case 'lider': {
@@ -508,10 +544,13 @@ export class App {
           }
           await this.loadVotantes();
           break;
-      }
-      this.modal = null;
-      this.notice = id ? 'Cambios guardados correctamente.' : 'Registro creado correctamente.';
-    });
+        }
+        this.modal = null;
+        this.notice = id ? 'Cambios guardados correctamente.' : 'Registro creado correctamente.';
+      });
+    } finally {
+      this.modalSaving = false;
+    }
   }
 
   async toggleCabecera(row: Cabecera): Promise<void> {
@@ -727,10 +766,16 @@ export class App {
   }
   private initialForm(entity: Entity): Record<string, string> {
     switch (entity) {
-      case 'cabecera': return { nombre: '', descripcion: '', zona: '' };
+      case 'cabecera': return { nombre: '', descripcion: '', zona: '', latitud: '', longitud: '' };
       case 'lider': return { nombres: '', apellidos: '', documento: '', telefono: '', email: '', username: '', password: '', cabeceraId: '', cabeceraSearch: '' };
       case 'votante': return { tipoDocumento: 'CC', numeroDocumento: '', nombres: '', apellidos: '', telefono: '', departamentoVotacion: '', municipioVotacion: '', puestoVotacion: '', direccion: '', barrio: '', mesaVotacion: '', estado: 'PENDIENTE', observaciones: '', ...(this.isAdmin ? { liderDocumento: '', liderSearch: '' } : {}) };
     }
+  }
+  private validCoordinates(latitude?: number | null, longitude?: number | null): [number, number] | null {
+    if (typeof latitude !== 'number' || typeof longitude !== 'number'
+      || !Number.isFinite(latitude) || !Number.isFinite(longitude)
+      || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) return null;
+    return [latitude, longitude];
   }
   private emptyProfileForm(): ProfileUpdateRequest {
     return {

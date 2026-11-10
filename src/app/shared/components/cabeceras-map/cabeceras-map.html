@@ -1,16 +1,20 @@
 <section class="panel map-panel">
   <div class="map-heading">
     <div>
-      <h2>Ubicación de cabeceras</h2>
+      <h2>{{ selectionMode ? 'Selecciona la ubicación' : 'Ubicación de cabeceras' }}</h2>
       <p class="muted">
-        {{ geolocatedCabeceras.length }} de {{ cabeceras.length }} cabeceras con coordenadas · Arrastra para moverte y usa la rueda para acercar o alejar
+        @if (selectionMode) {
+          Haz clic en el mapa para marcar el punto. Arrastra para moverte y usa la rueda para acercar o alejar.
+        } @else {
+          {{ geolocatedCabeceras.length }} de {{ cabeceras.length }} cabeceras con coordenadas · Arrastra para moverte y usa la rueda para acercar o alejar
+        }
       </p>
     </div>
     <span class="map-marker-icon" aria-hidden="true">⌖</span>
   </div>
   <div class="map-frame">
-    <div #mapElement class="map-canvas" role="region" aria-label="Mapa de ubicación de cabeceras"></div>
-    @if (!geolocatedCabeceras.length) {
+    <div #mapElement class="map-canvas" [class.selectable]="selectionMode" role="region" [attr.aria-label]="selectionMode ? 'Mapa para seleccionar la ubicación de la cabecera' : 'Mapa de ubicación de cabeceras'"></div>
+    @if (!selectionMode && !geolocatedCabeceras.length) {
       <div class="map-empty" role="status">
         <strong>No hay ubicaciones para mostrar</strong>
         <span>La API aún no entrega coordenadas válidas para estas cabeceras.</span>

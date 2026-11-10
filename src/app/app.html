@@ -26,6 +26,13 @@
   </main>
 } @else {
   <div class="app-shell">
+    @if (loading() && !modalSaving) {
+      <div class="processing-indicator" role="status" aria-live="polite" aria-atomic="true">
+        <span class="processing-spinner" aria-hidden="true"></span>
+        <span><strong>Procesando</strong><small>Estamos realizando tu solicitud…</small></span>
+      </div>
+      <div class="processing-progress" aria-hidden="true"></div>
+    }
     <aside class="sidebar">
       <a class="brand" href="#" (click)="$event.preventDefault(); navigate('dashboard')">
         <span class="brand-mark small">E</span><span><strong>electomap</strong><small>PLATAFORMA DE CAMPAÑA</small></span>
@@ -235,10 +242,22 @@
 @if (modal) {
   <div class="modal-backdrop" (click)="closeModal()">
     <section class="modal-card" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      @if (modalSaving) {
+        <div class="modal-saving-overlay" role="status" aria-live="polite" aria-atomic="true">
+          <span class="modal-saving-spinner" aria-hidden="true"></span>
+          <strong>{{ editingId ? 'Guardando cambios…' : 'Creando registro…' }}</strong>
+          <span>Espera un momento, estamos procesando la información.</span>
+        </div>
+      }
       <header class="modal-header"><div><p class="eyebrow">{{ editingId ? 'ACTUALIZAR REGISTRO' : 'NUEVO REGISTRO' }}</p><h2>{{ editingId ? 'Editar' : 'Crear' }} {{ modal === 'cabecera' ? 'cabecera' : modal === 'lider' ? 'líder' : 'votante' }}</h2></div><button class="icon-button close-button" (click)="closeModal()" aria-label="Cerrar">×</button></header>
       <form (ngSubmit)="saveEntity()">
         @if (modal === 'cabecera') {
           <div class="form-grid"><label class="span-2">Nombre<input name="nombre" [(ngModel)]="form['nombre']" required maxlength="150"></label><label>Zona<input name="zona" [(ngModel)]="form['zona']"></label><label class="span-2">Descripción<textarea name="descripcion" [(ngModel)]="form['descripcion']" rows="3"></textarea></label></div>
+          <app-cabeceras-map [cabeceras]="cabecerasMapa" [selectionMode]="true" [selectedCoordinates]="cabeceraCoordinates" (pointSelected)="selectCabeceraPoint($event)"></app-cabeceras-map>
+          <div class="form-grid coordinate-fields">
+            <label>Latitud<input name="latitud" [ngModel]="form['latitud']" readonly required></label>
+            <label>Longitud<input name="longitud" [ngModel]="form['longitud']" readonly required></label>
+          </div>
         }
         @if (modal === 'lider') {
           <div class="form-grid"><label>Nombres<input name="nombres" [(ngModel)]="form['nombres']" required></label><label>Apellidos<input name="apellidos" [(ngModel)]="form['apellidos']" required></label><label>Documento<input name="documento" [(ngModel)]="form['documento']" required></label><label>Teléfono<input name="telefono" [(ngModel)]="form['telefono']"></label><label>Email<input name="email" type="email" [(ngModel)]="form['email']"></label><label for="leader-cabecera-search">Cabecera
@@ -266,7 +285,7 @@
               <small>Solo puedes asociar el votante a un líder activo.</small>
             </label> }<label>Tipo de documento<select name="tipoDocumento" [(ngModel)]="form['tipoDocumento']" required>@for (item of documentTypes; track item) { <option [value]="item">{{ item }}</option> }</select></label><label>Número de documento<input name="numeroDocumento" [(ngModel)]="form['numeroDocumento']" required></label><label>Nombres<input name="nombres" [(ngModel)]="form['nombres']" required></label><label>Apellidos<input name="apellidos" [(ngModel)]="form['apellidos']" required></label><label>Teléfono<input name="telefono" [(ngModel)]="form['telefono']"></label><label>Departamento del puesto<input name="departamentoVotacion" [(ngModel)]="form['departamentoVotacion']"></label><label>Municipio del puesto<input name="municipioVotacion" [(ngModel)]="form['municipioVotacion']"></label><label>Nombre del puesto de votación<input name="puestoVotacion" [(ngModel)]="form['puestoVotacion']"></label><label>Dirección del puesto de votación<input name="direccion" [(ngModel)]="form['direccion']"></label><label>Barrio<input name="barrio" [(ngModel)]="form['barrio']"></label><label>Mesa de votación<input name="mesaVotacion" [(ngModel)]="form['mesaVotacion']" required></label><label>Estado<select name="estado" [(ngModel)]="form['estado']">@for (item of voterStates; track item) { <option [value]="item">{{ item.replace('_', ' ') }}</option> }</select></label><label class="span-2">Observaciones<textarea name="observaciones" [(ngModel)]="form['observaciones']" rows="3"></textarea></label></div>
         }
-        <div class="modal-actions"><button type="button" class="button outline" (click)="closeModal()">Cancelar</button><button type="submit" class="button primary" [disabled]="loading()">{{ loading() ? 'Guardando…' : (editingId ? 'Guardar cambios' : 'Crear registro') }}</button></div>
+        <div class="modal-actions"><button type="button" class="button outline" (click)="closeModal()" [disabled]="modalSaving">Cancelar</button><button type="submit" class="button primary" [disabled]="modalSaving">{{ modalSaving ? 'Procesando…' : (editingId ? 'Guardar cambios' : 'Crear registro') }}</button></div>
       </form>
     </section>
   </div>

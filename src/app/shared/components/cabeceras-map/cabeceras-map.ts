@@ -3,9 +3,11 @@ import {
   AfterViewInit,
   Component,
   ElementRef,
+  EventEmitter,
   Input,
   OnChanges,
   OnDestroy,
+  Output,
   PLATFORM_ID,
   SimpleChanges,
   ViewChild,
@@ -21,12 +23,16 @@ import { Cabecera } from '../../../module/cabeceras/model/cabecera.model';
 })
 export class CabecerasMapComponent implements AfterViewInit, OnChanges, OnDestroy {
   @Input() cabeceras: Cabecera[] = [];
+  @Input() selectionMode = false;
+  @Input() selectedCoordinates: [number, number] | null = null;
+  @Output() pointSelected = new EventEmitter<[number, number]>();
   @ViewChild('mapElement', { static: true }) private mapElement!: ElementRef<HTMLDivElement>;
 
   private readonly platformId = inject(PLATFORM_ID);
   private leaflet?: typeof import('leaflet');
   private map?: LeafletMap;
   private markers?: LayerGroup;
+  private selectedMarker?: LayerGroup;
 
   get geolocatedCabeceras(): Cabecera[] {
     return this.cabeceras.filter(cabecera => this.coordinatesFor(cabecera) !== null);
@@ -47,6 +53,12 @@ export class CabecerasMapComponent implements AfterViewInit, OnChanges, OnDestro
   private async initializeMap(): Promise<void> {
     const leaflet = await import('leaflet');
     this.leaflet = leaflet;
+    const referenceCoordinates = this.geolocatedCabeceras
+      .map(cabecera => this.coordinatesFor(cabecera))
+      .find((coordinates): coordinates is [number, number] => coordinates !== null);
+    const initialCoordinates: [number, number] = this.selectionMode
+      ? this.selectedCoordinates ?? referenceCoordinates ?? [4.5709, -74.2973]
+      : [4.5709, -74.2973];
     this.map = leaflet.map(this.mapElement.nativeElement, {
       dragging: true,
       touchZoom: true,
@@ -59,19 +71,24 @@ export class CabecerasMapComponent implements AfterViewInit, OnChanges, OnDestro
       wheelPxPerZoomLevel: 80,
       inertia: true,
     })
-      .setView([4.5709, -74.2973], 5);
+      .setView(initialCoordinates, this.selectionMode ? 12 : 5);
     leaflet.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       maxZoom: 19,
     }).addTo(this.map);
     this.markers = leaflet.layerGroup().addTo(this.map);
+    this.selectedMarker = leaflet.layerGroup().addTo(this.map);
+    this.map.on('click', event => {
+      if (this.selectionMode) this.pointSelected.emit([event.latlng.lat, event.latlng.lng]);
+    });
     this.renderMarkers();
   }
 
   private renderMarkers(): void {
-    if (!this.leaflet || !this.map || !this.markers) return;
+    if (!this.leaflet || !this.map || !this.markers || !this.selectedMarker) return;
 
     this.markers.clearLayers();
+    this.selectedMarker.clearLayers();
     const positioned = this.geolocatedCabeceras;
     for (const cabecera of positioned) {
       const coordinates = this.coordinatesFor(cabecera);
@@ -96,6 +113,18 @@ export class CabecerasMapComponent implements AfterViewInit, OnChanges, OnDestro
         weight: 2,
       }).bindPopup(popup).addTo(this.markers);
     }
+
+    if (this.selectionMode && this.selectedCoordinates) {
+      this.leaflet.circleMarker(this.selectedCoordinates, {
+        color: '#ffffff',
+        fillColor: '#e34f65',
+        fillOpacity: 1,
+        radius: 10,
+        weight: 3,
+      }).bindPopup('Ubicación seleccionada').addTo(this.selectedMarker);
+    }
+
+    if (this.selectionMode) return;
 
     if (positioned.length === 1) {
       const coordinates = this.coordinatesFor(positioned[0]);
