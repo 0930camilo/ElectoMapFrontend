@@ -19,4 +19,12 @@ export class AuthApiService {
   updateProfile(value: ProfileUpdateRequest): Observable<ProfileResponse> {
     return this.api.request('/api/perfil/me', 'PUT', value);
   }
+
+  requestPasswordRecovery(email: string): Observable<void> {
+    return this.api.request('/api/auth/solicitar-recuperacion', 'POST', { email });
+  }
+
+  resetPassword(token: string, nuevaClave: string): Observable<void> {
+    return this.api.request('/api/auth/restablecer-contrasena', 'POST', { token, nuevaClave });
+  }
 }

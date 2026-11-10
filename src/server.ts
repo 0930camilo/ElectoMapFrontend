@@ -12,6 +12,14 @@ const browserDistFolder = join(import.meta.dirname, '../browser');
 const app = express();
 const angularApp = new AngularNodeAppEngine();
 
+app.get('/restablecer-contrasena', (req, res) => {
+  const token = new URL(req.originalUrl, 'http://localhost').searchParams.get('token');
+  const destination = token
+    ? `/?resetToken=${encodeURIComponent(token)}`
+    : '/?resetPassword=1';
+  res.redirect(302, destination);
+});
+
 /**
  * Example Express Rest API endpoints can be defined here.
  * Uncomment and define endpoints as necessary.

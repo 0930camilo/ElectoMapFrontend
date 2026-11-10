@@ -48,6 +48,18 @@ export class App {
   username = '';
   password = '';
   showPassword = false;
+  recoveryMode = false;
+  resetPasswordMode = false;
+  recoveryEmail = '';
+  recoverySubmitted = false;
+  recoveryLoading = false;
+  recoveryError = '';
+  resetToken = '';
+  resetPassword = '';
+  confirmResetPassword = '';
+  resetSubmitted = false;
+  resetLoading = false;
+  resetError = '';
   section: Section = 'dashboard';
   error = '';
   notice = '';
@@ -93,6 +105,18 @@ export class App {
   readonly documentTypes = ['CC', 'TI', 'CE', 'PASAPORTE', 'PEP', 'PPT', 'OTRO'];
 
   constructor() {
+    if (isPlatformBrowser(this.platformId)) {
+      const location = new URL(window.location.href);
+      const pathHasResetRoute = location.pathname.replace(/\/+$/, '').endsWith('/restablecer-contrasena');
+      const token = location.searchParams.get('resetToken')
+        ?? (pathHasResetRoute ? location.searchParams.get('token') : null);
+      if (pathHasResetRoute || location.searchParams.has('resetPassword') || token) {
+        this.resetPasswordMode = true;
+        this.resetToken = token ?? '';
+        if (!this.resetToken) this.resetError = 'El enlace no contiene un token válido. Solicita uno nuevo.';
+      }
+    }
+
     effect(() => {
       const user = this.auth.user();
       if (!user) {
@@ -194,6 +218,73 @@ export class App {
       this.password = '';
       this.section = 'dashboard';
     }, 'login');
+  }
+
+  openPasswordRecovery(): void {
+    this.recoveryMode = true;
+    this.recoverySubmitted = false;
+    this.recoveryError = '';
+  }
+
+  closePasswordRecovery(): void {
+    this.recoveryMode = false;
+    this.recoveryError = '';
+  }
+
+  async requestPasswordRecovery(): Promise<void> {
+    this.recoveryError = '';
+    const email = this.recoveryEmail.trim();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      this.recoveryError = 'Ingresa un correo electrónico válido.';
+      return;
+    }
+
+    this.recoveryLoading = true;
+    try {
+      await firstValueFrom(this.authApi.requestPasswordRecovery(email));
+      this.recoverySubmitted = true;
+    } catch (cause) {
+      this.recoveryError = this.errorMessage(cause, 'default');
+    } finally {
+      this.recoveryLoading = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  async submitPasswordReset(): Promise<void> {
+    this.resetError = '';
+    if (!this.resetToken) {
+      this.resetError = 'El enlace no contiene un token válido. Solicita uno nuevo.';
+      return;
+    }
+    if (this.resetPassword.length < 12 || this.resetPassword.length > 72) {
+      this.resetError = 'La contraseña debe tener entre 12 y 72 caracteres.';
+      return;
+    }
+    if (this.resetPassword !== this.confirmResetPassword) {
+      this.resetError = 'Las contraseñas no coinciden.';
+      return;
+    }
+
+    this.resetLoading = true;
+    try {
+      await firstValueFrom(this.authApi.resetPassword(this.resetToken, this.resetPassword));
+      this.resetSubmitted = true;
+      this.resetPassword = '';
+      this.confirmResetPassword = '';
+    } catch (cause) {
+      this.resetError = this.errorMessage(cause, 'default');
+    } finally {
+      this.resetLoading = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  returnToLogin(): void {
+    this.resetPasswordMode = false;
+    this.resetToken = '';
+    this.resetError = '';
+    if (isPlatformBrowser(this.platformId)) window.history.replaceState({}, '', '/');
   }
 
   async openProfileEditor(): Promise<void> {
