@@ -66,6 +66,7 @@ export class App {
   dashboard: DashboardSummary | null = null;
   cabeceras: Cabecera[] = [];
   cabecerasMapa: Cabecera[] = [];
+  focusedCabeceraId: number | null = null;
   cabeceraCoordinates: [number, number] | null = null;
   cabeceraOptions: Cabecera[] = [];
   lideres: Leader[] = [];
@@ -168,6 +169,9 @@ export class App {
     this.cabeceraCoordinates = [latitude, longitude];
     this.form['latitud'] = String(latitude);
     this.form['longitud'] = String(longitude);
+  }
+  focusCabeceraOnMap(cabecera: Cabecera): void {
+    this.focusedCabeceraId = cabecera.id;
   }
   get sectionTitle(): string {
     return ({

@@ -66,4 +66,21 @@
       </div>
     }
   </div>
+  @if (!selectionMode && selectedCabecera; as selected) {
+    <article class="selected-cabecera" aria-live="polite">
+      <span class="selected-cabecera-icon" aria-hidden="true">⌂</span>
+      <div class="selected-cabecera-info">
+        <strong>{{ selected.nombre }}</strong>
+        <span>{{ selected.zona || 'Zona sin especificar' }}</span>
+      </div>
+      <span class="status-chip" [class.active]="selected.estado === 'ACTIVA'">{{ selected.estado }}</span>
+      <span class="selected-cabecera-leaders">
+        <strong>{{ selected.lideresAsignados ?? 0 }}</strong>
+        <small>{{ (selected.lideresAsignados ?? 0) === 1 ? 'líder asignado' : 'líderes asignados' }}</small>
+      </span>
+      @if (!hasCoordinates(selected)) {
+        <span class="selected-no-coordinates">Sin ubicación</span>
+      }
+    </article>
+  }
 </section>

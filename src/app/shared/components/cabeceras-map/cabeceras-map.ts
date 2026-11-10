@@ -34,7 +34,9 @@ export class CabecerasMapComponent implements AfterViewInit, OnChanges, OnDestro
   @Input() cabeceras: Cabecera[] = [];
   @Input() selectionMode = false;
   @Input() selectedCoordinates: [number, number] | null = null;
+  @Input() focusedCabeceraId: number | null = null;
   @Output() pointSelected = new EventEmitter<[number, number]>();
+  @Output() cabeceraSelected = new EventEmitter<Cabecera>();
   @ViewChild('mapElement', { static: true }) private mapElement!: ElementRef<HTMLDivElement>;
 
   searchQuery = '';
@@ -46,11 +48,21 @@ export class CabecerasMapComponent implements AfterViewInit, OnChanges, OnDestro
   private map?: LeafletMap;
   private markers?: LayerGroup;
   private selectedMarker?: LayerGroup;
+  private clickedCabeceraId: number | null = null;
   private static lastGeocodingRequestAt = 0;
   private searchController?: AbortController;
 
   get geolocatedCabeceras(): Cabecera[] {
     return this.cabeceras.filter(cabecera => this.coordinatesFor(cabecera) !== null);
+  }
+
+  get selectedCabecera(): Cabecera | null {
+    const selectedId = this.focusedCabeceraId ?? this.clickedCabeceraId;
+    return this.cabeceras.find(cabecera => cabecera.id === selectedId) ?? null;
+  }
+
+  hasCoordinates(cabecera: Cabecera): boolean {
+    return this.coordinatesFor(cabecera) !== null;
   }
 
   ngAfterViewInit(): void {
@@ -59,6 +71,12 @@ export class CabecerasMapComponent implements AfterViewInit, OnChanges, OnDestro
 
   ngOnChanges(_changes: SimpleChanges): void {
     this.renderMarkers();
+    if (_changes['focusedCabeceraId'] && this.focusedCabeceraId !== null) {
+      this.focusCabecera(this.focusedCabeceraId);
+      if (isPlatformBrowser(this.platformId)) {
+        this.mapElement.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
   }
 
   ngOnDestroy(): void {
@@ -118,6 +136,12 @@ export class CabecerasMapComponent implements AfterViewInit, OnChanges, OnDestro
     this.map?.setView(result.coordinates, 15, { animate: true });
   }
 
+  private focusCabecera(id: number): void {
+    const cabecera = this.cabeceras.find(item => item.id === id);
+    const coordinates = cabecera ? this.coordinatesFor(cabecera) : null;
+    if (coordinates) this.map?.flyTo(coordinates, Math.max(this.map.getZoom(), 14), { duration: 0.8 });
+  }
+
   private async initializeMap(): Promise<void> {
     const leaflet = await import('leaflet');
     this.leaflet = leaflet;
@@ -173,13 +197,17 @@ export class CabecerasMapComponent implements AfterViewInit, OnChanges, OnDestro
         popup.append(zone);
       }
 
-      this.leaflet.circleMarker(coordinates, {
+      const marker = this.leaflet.circleMarker(coordinates, {
         color: '#ffffff',
         fillColor: '#6055d9',
         fillOpacity: 0.95,
         radius: 8,
         weight: 2,
       }).bindPopup(popup).addTo(this.markers);
+      marker.on('click', () => {
+        this.clickedCabeceraId = cabecera.id;
+        this.cabeceraSelected.emit(cabecera);
+      });
     }
 
     if (this.selectionMode && this.selectedCoordinates) {
