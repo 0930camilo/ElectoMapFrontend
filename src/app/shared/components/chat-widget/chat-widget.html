@@ -1,0 +1,53 @@
+<div class="chat-widget">
+  @if (isOpen) {
+    <section class="chat-panel" role="dialog" aria-label="Asistente de campaña">
+      <header class="chat-header">
+        <span class="chat-avatar" aria-hidden="true">✦</span>
+        <div><strong>Asistente ElectoMap</strong><small>Consultas de tu campaña</small></div>
+        <button type="button" class="chat-close" (click)="toggle()" aria-label="Cerrar chat">×</button>
+      </header>
+      <div class="chat-messages" aria-live="polite" aria-relevant="additions">
+        @for (item of messages; track $index) {
+          <div class="chat-message" [class.from-user]="item.from === 'user'">
+            <p>{{ item.text }}</p>
+          </div>
+        }
+        @if (sending) {
+          <div class="chat-message" role="status"><p><span class="chat-thinking"></span> Consultando…</p></div>
+        }
+      </div>
+      @if (messages.length === 1) {
+        <div class="chat-suggestions" aria-label="Consultas sugeridas">
+          @for (suggestion of suggestions; track suggestion) {
+            <button type="button" (click)="useSuggestion(suggestion)" [disabled]="sending">{{ suggestion }}</button>
+          }
+        </div>
+      }
+      @if (error) { <p class="chat-error" role="alert">{{ error }}</p> }
+      <form class="chat-form" (ngSubmit)="sendMessage()">
+        <textarea
+          #messageInput
+          name="message"
+          [(ngModel)]="message"
+          [ngModelOptions]="{ standalone: true }"
+          rows="1"
+          maxlength="1000"
+          placeholder="Escribe tu consulta…"
+          aria-label="Escribe tu consulta"
+          (keydown.enter)="$event.preventDefault(); sendMessage()">
+        </textarea>
+        <button type="submit" [disabled]="sending || !message.trim()" aria-label="Enviar mensaje">➤</button>
+      </form>
+    </section>
+  }
+  <button
+    type="button"
+    class="chat-launcher"
+    [class.is-open]="isOpen"
+    [attr.aria-expanded]="isOpen"
+    aria-label="Abrir asistente de campaña"
+    (click)="toggle()">
+    {{ isOpen ? '×' : '✦' }}
+    @if (!isOpen) { <span>Asistente</span> }
+  </button>
+</div>

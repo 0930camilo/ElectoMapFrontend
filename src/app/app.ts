@@ -20,13 +20,16 @@ import { AssignmentHistory, OcrCensoResult, Voter } from './module/votantes/mode
 import { ImportValidation } from './module/importaciones/model/import.model';
 import { VotanteService } from './module/votantes/services/votante.service';
 import { CabecerasMapComponent } from './shared/components/cabeceras-map/cabeceras-map';
+import { Evento } from './module/eventos/model/evento.model';
+import { EventoService } from './module/eventos/services/evento.service';
+import { ChatWidgetComponent } from './shared/components/chat-widget/chat-widget';
 
-type Section = 'dashboard' | 'cabeceras' | 'lideres' | 'votantes' | 'importaciones' | 'auditoria';
-type Entity = 'cabecera' | 'lider' | 'votante';
+type Section = 'dashboard' | 'cabeceras' | 'lideres' | 'votantes' | 'importaciones' | 'eventos' | 'auditoria';
+type Entity = 'cabecera' | 'lider' | 'votante' | 'evento';
 
 @Component({
   selector: 'app-root',
-  imports: [CommonModule, FormsModule, CabecerasMapComponent],
+  imports: [CommonModule, FormsModule, CabecerasMapComponent, ChatWidgetComponent],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
@@ -36,6 +39,7 @@ export class App {
   private readonly dashboardApi = inject(DashboardService);
   private readonly importApi = inject(ImportacionService);
   private readonly auditApi = inject(AuditoriaService);
+  private readonly eventoApi = inject(EventoService);
   private readonly liderApi = inject(LiderService);
   private readonly votanteApi = inject(VotanteService);
   private readonly apiErrors = inject(ApiErrorService);
@@ -76,8 +80,10 @@ export class App {
   totalPages = 0;
   totalElements = 0;
   dashboard: DashboardSummary | null = null;
+  cabeceraLiderMapa: Cabecera[] = [];
   cabeceras: Cabecera[] = [];
   cabecerasMapa: Cabecera[] = [];
+  lideresMapa: Leader[] = [];
   focusedCabeceraId: number | null = null;
   cabeceraCoordinates: [number, number] | null = null;
   cabeceraOptions: Cabecera[] = [];
@@ -85,6 +91,7 @@ export class App {
   leaderOptions: Leader[] = [];
   votantes: Voter[] = [];
   auditoriaRows: AuditEntry[] = [];
+  eventos: Evento[] = [];
   cabeceraFilters: Record<string, string> = {};
   voterFilters: Record<string, string> = {};
   auditFilters: Record<string, string> = {};
@@ -201,7 +208,7 @@ export class App {
     return ({
       dashboard: 'Resumen general', cabeceras: 'Cabeceras',
       lideres: this.isLeader ? 'Mi perfil' : 'Líderes', votantes: 'Votantes',
-      importaciones: 'Importar votantes', auditoria: 'Auditoría',
+      importaciones: 'Importar votantes', eventos: 'Eventos', auditoria: 'Auditoría',
     } satisfies Record<Section, string>)[this.section];
   }
 
@@ -380,7 +387,11 @@ export class App {
       switch (section) {
         case 'dashboard':
           this.dashboard = await firstValueFrom(this.dashboardApi.getSummary(this.isAdmin ? 'ADMIN' : 'LIDER'));
-          if (this.isLeader) this.profile = await firstValueFrom(this.liderApi.getCurrent());
+          if (this.isLeader) {
+            this.profile = await firstValueFrom(this.liderApi.getCurrent());
+            const cabecera = await firstValueFrom(this.liderApi.getCurrentCabecera());
+            this.cabeceraLiderMapa = [cabecera];
+          }
           break;
         case 'cabeceras': await this.loadCabeceras(); break;
         case 'lideres':
@@ -388,6 +399,7 @@ export class App {
           else await this.loadLideres();
           break;
         case 'votantes': await this.loadVotantes(); break;
+        case 'eventos': await this.loadEventos(); break;
         case 'auditoria': await this.loadAuditoria(); break;
         case 'importaciones':
           if (this.isAdmin) {
@@ -639,9 +651,22 @@ export class App {
           }
           await this.loadVotantes();
           break;
+        case 'evento':
+          await firstValueFrom(this.eventoApi.create({
+            titulo: value['titulo'].trim(),
+            tipo: value['tipo'].trim(),
+            descripcion: value['descripcion'].trim(),
+            fechaHora: value['fechaHora'],
+            lugar: value['lugar'].trim(),
+          }));
+          this.page = 0;
+          await this.loadEventos();
+          break;
         }
         this.modal = null;
-        this.notice = id ? 'Cambios guardados correctamente.' : 'Registro creado correctamente.';
+        this.notice = entity === 'evento'
+          ? 'El evento se creó correctamente.'
+          : id ? 'Cambios guardados correctamente.' : 'Registro creado correctamente.';
       });
     } finally {
       this.modalSaving = false;
@@ -827,13 +852,15 @@ export class App {
 
   private async loadCabeceras(): Promise<void> {
     const filters = this.cleanFilters(this.cabeceraFilters);
-    const [result, mapRows] = await Promise.all([
+    const [result, mapRows, mapLeaders] = await Promise.all([
       firstValueFrom(this.cabeceraApi.list(this.page, this.size, filters)),
       this.fetchAllCabeceras(filters),
+      this.loadAllLideres(),
     ]);
     this.setPage(result);
     this.cabeceras = result.content ?? [];
     this.cabecerasMapa = mapRows;
+    this.lideresMapa = mapLeaders;
   }
   private async loadLideres(): Promise<void> {
     const result = await firstValueFrom(this.liderApi.list(this.page, this.size));
@@ -850,6 +877,11 @@ export class App {
     this.setPage(result);
     this.auditoriaRows = result.content ?? [];
   }
+  private async loadEventos(): Promise<void> {
+    const result = await firstValueFrom(this.eventoApi.list(this.page, this.size));
+    this.setPage(result);
+    this.eventos = result.content ?? [];
+  }
   private setPage<T>(result: Page<T>): void {
     this.page = result.page ?? 0;
     this.size = result.size ?? this.size;
@@ -864,6 +896,7 @@ export class App {
       case 'cabecera': return { nombre: '', descripcion: '', zona: '', latitud: '', longitud: '' };
       case 'lider': return { nombres: '', apellidos: '', documento: '', telefono: '', email: '', username: '', password: '', cabeceraId: '', cabeceraSearch: '' };
       case 'votante': return { tipoDocumento: 'CC', numeroDocumento: '', nombres: '', apellidos: '', telefono: '', departamentoVotacion: '', municipioVotacion: '', puestoVotacion: '', direccion: '', barrio: '', mesaVotacion: '', estado: 'PENDIENTE', observaciones: '', ...(this.isAdmin ? { liderDocumento: '', liderSearch: '' } : {}) };
+      case 'evento': return { titulo: '', tipo: '', descripcion: '', fechaHora: '', lugar: '' };
     }
   }
   private validCoordinates(latitude?: number | null, longitude?: number | null): [number, number] | null {

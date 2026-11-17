@@ -8,6 +8,7 @@
 .location-search-field{flex:1;min-width:0;color:#74798d;font-size:10px;font-weight:600}
 .location-search-field input{margin-top:6px}
 .location-search-button{min-height:34px;padding:8px 12px;font-size:10px}
+.google-map-tools{display:flex;justify-content:flex-end;margin-bottom:8px}
 .location-search-status{display:flex;align-items:center;gap:8px;margin:0 0 10px;color:#777d91;font-size:10px}
 .search-spinner{width:14px;height:14px;border:2px solid #e8e6fb;border-top-color:#6055d9;border-radius:50%;animation:spin .75s linear infinite}
 .location-search-error{margin:0 0 10px;color:#a23f48;font-size:10px}
@@ -29,7 +30,6 @@
 .map-canvas{height:360px;width:100%;background:#edf1f5;cursor:grab}
 .map-canvas:active{cursor:grabbing}
 .map-canvas.selectable{cursor:crosshair}
-.coordinate-fields{margin-top:12px}
 .map-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:20px;text-align:center;background:#f7f8fbdc;color:#52576a}
 .map-empty strong{font-size:12px}
 .map-empty span{font-size:11px;color:#858a9b}

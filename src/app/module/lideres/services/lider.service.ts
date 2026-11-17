@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClientService } from '../../../core/services/api-client.service';
 import { Page } from '../../../shared/interface/api.models';
+import { Cabecera } from '../../cabeceras/model/cabecera.model';
 import { Leader } from '../model/leader.model';
 
 /** Leaders API: list/detail/current leader, create/update, and state changes. */
@@ -19,6 +20,10 @@ export class LiderService {
 
   getCurrent(): Observable<Leader> {
     return this.api.get('/api/lideres/me');
+  }
+
+  getCurrentCabecera(): Observable<Cabecera> {
+    return this.api.get('/api/lideres/me/cabecera');
   }
 
   save(value: Record<string, unknown>, id?: number): Observable<Leader> {

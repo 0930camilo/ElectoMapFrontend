@@ -1,9 +1,11 @@
 <section class="panel map-panel">
   <div class="map-heading">
     <div>
-      <h2>{{ selectionMode ? 'Selecciona la ubicación' : 'Ubicación de cabeceras' }}</h2>
+      <h2>{{ headingTitle || (selectionMode ? 'Selecciona la ubicación' : 'Ubicación de cabeceras') }}</h2>
       <p class="muted">
-        @if (selectionMode) {
+        @if (headingDescription) {
+          {{ headingDescription }}
+        } @else if (selectionMode) {
           Busca un lugar para centrar el mapa y haz clic en el punto exacto. Puedes corregirlo haciendo clic de nuevo.
         } @else {
           {{ geolocatedCabeceras.length }} de {{ cabeceras.length }} cabeceras con coordenadas · Busca una ciudad para centrar el mapa o arrástralo para explorar.
@@ -41,7 +43,39 @@
       }
     </div>
   }
-  <p class="geocoding-attribution">Búsqueda de lugares proporcionada por OpenStreetMap.</p>
+  @if (usingGoogleMaps()) {
+    <div class="google-map-tools">
+      <button class="button outline" type="button" (click)="toggleMapType()">
+        {{ googleMapTypeLabel }}
+      </button>
+      <button class="button outline map-rotate-button" type="button" (click)="rotateMap(-45)" aria-label="Girar mapa 45 grados a la izquierda" title="Girar a la izquierda">↶</button>
+      <button class="button outline map-rotate-button" type="button" (click)="rotateMap(45)" aria-label="Girar mapa 45 grados a la derecha" title="Girar a la derecha">↷</button>
+      <button class="button outline" type="button" (click)="resetMapRotation()" [disabled]="mapBearing() === 0">Restablecer norte</button>
+      <button class="button outline" type="button" (click)="toggleStreetView()" [class.active]="streetViewVisible()">
+        {{ streetViewVisible() ? 'Cerrar Street View' : 'Ver Street View' }}
+      </button>
+    </div>
+  } @else {
+    <div class="google-map-tools">
+      <button class="button outline" type="button" (click)="toggleLeafletMapType()">
+        {{ leafletMapTypeLabel }}
+      </button>
+      <button class="button outline map-rotate-button" type="button" (click)="rotateMap(-45)" aria-label="Girar mapa 45 grados a la izquierda" title="Girar a la izquierda">↶</button>
+      <button class="button outline map-rotate-button" type="button" (click)="rotateMap(45)" aria-label="Girar mapa 45 grados a la derecha" title="Girar a la derecha">↷</button>
+      <button class="button outline" type="button" (click)="resetMapRotation()" [disabled]="mapBearing() === 0">Restablecer norte</button>
+    </div>
+    <p class="geocoding-attribution" role="status">
+      @if (googleMapsLoadError()) {
+        {{ googleMapsLoadError() }}
+      } @else {
+        Google Maps no está configurado. Puedes alternar entre OpenStreetMap y la vista satelital de Esri. Street View requiere una clave de Google Maps.
+      }
+      La búsqueda de lugares usa OpenStreetMap.
+    </p>
+  }
+  @if (streetViewError()) {
+    <p class="location-search-error" role="status">{{ streetViewError() }}</p>
+  }
   @if (selectionMode) {
     <div class="location-selection" [class.has-location]="selectedCoordinates">
       <span class="selection-status-icon" aria-hidden="true">{{ selectedCoordinates ? '✓' : '!' }}</span>
@@ -78,9 +112,17 @@
         <strong>{{ selected.lideresAsignados ?? 0 }}</strong>
         <small>{{ (selected.lideresAsignados ?? 0) === 1 ? 'líder asignado' : 'líderes asignados' }}</small>
       </span>
+      <span class="selected-cabecera-voters">
+        <strong>{{ selected.cantidadVotantes ?? 0 }}</strong>
+        <small>{{ (selected.cantidadVotantes ?? 0) === 1 ? 'votante' : 'votantes' }}</small>
+      </span>
       @if (!hasCoordinates(selected)) {
         <span class="selected-no-coordinates">Sin ubicación</span>
       }
     </article>
+    <div class="selected-cabecera-leader-list">
+      <strong>Líderes de esta cabecera</strong>
+      <span>{{ leaderNamesFor(selected) || 'Sin líderes asignados' }}</span>
+    </div>
   }
 </section>

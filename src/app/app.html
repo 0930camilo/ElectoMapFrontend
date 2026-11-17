@@ -102,6 +102,7 @@
         @if (isAdmin) {
           <button class="nav-link" [class.active]="section === 'cabeceras'" (click)="navigate('cabeceras')"><span class="nav-icon">⌂</span>Cabeceras</button>
           <button class="nav-link" [class.active]="section === 'lideres'" (click)="navigate('lideres')"><span class="nav-icon">♧</span>Líderes</button>
+          <button class="nav-link" [class.active]="section === 'eventos'" (click)="navigate('eventos')"><span class="nav-icon">◷</span>Eventos</button>
           <button class="nav-link" [class.active]="section === 'auditoria'" (click)="navigate('auditoria')"><span class="nav-icon">◷</span>Auditoría</button>
         }
         @if (isAdmin || isLeader) { <button class="nav-link" [class.active]="section === 'importaciones'" (click)="navigate('importaciones')"><span class="nav-icon">⇧</span>Importaciones</button> }
@@ -131,6 +132,7 @@
           </div>
           @if (section === 'cabeceras' && isAdmin) { <button class="button primary" (click)="openCreate('cabecera')"><span>＋</span> Nueva cabecera</button> }
           @if (section === 'lideres' && isAdmin) { <button class="button primary" (click)="openCreate('lider')"><span>＋</span> Nuevo líder</button> }
+          @if (section === 'eventos' && isAdmin) { <button class="button primary" (click)="openCreate('evento')"><span>＋</span> Crear evento</button> }
           @if (section === 'votantes') { <button class="button primary" (click)="openCreate('votante')"><span>＋</span> Registrar votante</button> }
         </div>
 
@@ -140,6 +142,14 @@
           @if (dashboard; as summary) {
             @if (isLeader) {
               <div class="welcome-card"><div><span class="welcome-icon">✦</span><div><p class="eyebrow">ESPACIO DEL LÍDER</p><h2>{{ summary.liderNombre || profile?.nombres + ' ' + profile?.apellidos || displayName }}</h2><p>{{ summary.cabeceraNombre || profile?.cabeceraNombre || 'Tu equipo de campaña' }}</p></div></div><span class="status-chip active">ACTIVO</span></div>
+              @if (profile) {
+                <app-cabeceras-map
+                  [cabeceras]="cabeceraLiderMapa"
+                  [lideres]="[profile]"
+                  headingTitle="Tu cabecera en el mapa"
+                  headingDescription="Aquí puedes consultar la ubicación de la cabecera asignada a tu equipo.">
+                </app-cabeceras-map>
+              }
             }
             <div class="metric-grid">
               @if (isAdmin) {
@@ -182,7 +192,7 @@
             <div class="filters-grid"><label>Nombre<input [(ngModel)]="cabeceraFilters['nombre']" placeholder="Nombre de la cabecera" (keyup.enter)="applyCabeceraFilters()"></label></div>
             <div class="filter-actions"><button class="button outline" (click)="clearCabeceraFilters()">Limpiar</button><button class="button primary" (click)="applyCabeceraFilters()">Buscar cabeceras <span>⌕</span></button></div>
           </div>
-          <app-cabeceras-map [cabeceras]="cabecerasMapa" [focusedCabeceraId]="focusedCabeceraId" (cabeceraSelected)="focusCabeceraOnMap($event)"></app-cabeceras-map>
+          <app-cabeceras-map [cabeceras]="cabecerasMapa" [lideres]="lideresMapa" [focusedCabeceraId]="focusedCabeceraId" (cabeceraSelected)="focusCabeceraOnMap($event)"></app-cabeceras-map>
           <div class="toolbar"><div class="toolbar-copy"><strong>{{ totalElements }} cabeceras</strong><span>Organiza los equipos por territorio</span></div><label class="page-size">Filas <select [ngModel]="size" (ngModelChange)="changeSize($event)"><option [ngValue]="10">10</option><option [ngValue]="25">25</option><option [ngValue]="50">50</option><option [ngValue]="100">100</option></select></label></div>
           <div class="panel table-panel"><div class="table-scroll"><table><thead><tr><th>Cabecera</th><th>Zona</th><th>Líderes</th><th>Votantes</th><th>Estado</th><th class="actions-col">Acciones</th></tr></thead><tbody>
             @for (row of cabeceras; track row.id) {
@@ -277,6 +287,14 @@
             @empty { <tr><td colspan="6" class="empty-cell">No hay eventos con esos criterios.</td></tr> }
           </tbody></table></div><ng-container *ngTemplateOutlet="pagination"></ng-container></div>
         }
+
+        @if (section === 'eventos' && isAdmin) {
+          <div class="toolbar"><div class="toolbar-copy"><strong>{{ totalElements }} eventos</strong><span>Actividades programadas por tu organización</span></div><label class="page-size">Filas <select [ngModel]="size" (ngModelChange)="changeSize($event)"><option [ngValue]="10">10</option><option [ngValue]="25">25</option><option [ngValue]="50">50</option></select></label></div>
+          <div class="panel table-panel"><div class="table-scroll"><table><thead><tr><th>Evento</th><th>Tipo</th><th>Fecha y hora</th><th>Lugar</th><th>Descripción</th></tr></thead><tbody>
+            @for (row of eventos; track row.id) { <tr><td><strong>{{ row.titulo }}</strong></td><td><span class="event-chip">{{ row.tipo }}</span></td><td class="nowrap">{{ row.fechaHora | date:'medium' }}</td><td>{{ row.lugar }}</td><td class="description-cell">{{ row.descripcion || '—' }}</td></tr> }
+            @empty { <tr><td colspan="5" class="empty-cell">Todavía no hay eventos. Crea el primero para programar una actividad.</td></tr> }
+          </tbody></table></div><ng-container *ngTemplateOutlet="pagination"></ng-container></div>
+        }
       </section>
     </main>
     @if (error || notice) {
@@ -291,11 +309,12 @@
         </section>
       </div>
     }
+    <app-chat-widget></app-chat-widget>
   </div>
 }
 
 <ng-template #pagination>
-  <div class="pagination"><span>Mostrando {{ totalElements ? page * size + 1 : 0 }}–{{ page * size + (section === 'cabeceras' ? cabeceras.length : section === 'lideres' ? lideres.length : section === 'auditoria' ? auditoriaRows.length : votantes.length) }} de {{ totalElements }}</span><div><button class="page-button" (click)="changePage(-1)" [disabled]="page <= 0" aria-label="Página anterior">‹</button><span>Página <strong>{{ totalPages ? page + 1 : 0 }}</strong> de {{ totalPages }}</span><button class="page-button" (click)="changePage(1)" [disabled]="page + 1 >= totalPages" aria-label="Página siguiente">›</button></div></div>
+  <div class="pagination"><span>Mostrando {{ totalElements ? page * size + 1 : 0 }}–{{ page * size + (section === 'cabeceras' ? cabeceras.length : section === 'lideres' ? lideres.length : section === 'auditoria' ? auditoriaRows.length : section === 'eventos' ? eventos.length : votantes.length) }} de {{ totalElements }}</span><div><button class="page-button" (click)="changePage(-1)" [disabled]="page <= 0" aria-label="Página anterior">‹</button><span>Página <strong>{{ totalPages ? page + 1 : 0 }}</strong> de {{ totalPages }}</span><button class="page-button" (click)="changePage(1)" [disabled]="page + 1 >= totalPages" aria-label="Página siguiente">›</button></div></div>
 </ng-template>
 
 @if (modal) {
@@ -304,11 +323,11 @@
       @if (modalSaving) {
         <div class="modal-saving-overlay" role="status" aria-live="polite" aria-atomic="true">
           <span class="modal-saving-spinner" aria-hidden="true"></span>
-          <strong>{{ editingId ? 'Guardando cambios…' : 'Creando registro…' }}</strong>
+          <strong>{{ editingId ? 'Guardando cambios…' : modal === 'evento' ? 'Creando evento…' : 'Creando registro…' }}</strong>
           <span>Espera un momento, estamos procesando la información.</span>
         </div>
       }
-      <header class="modal-header"><div><p class="eyebrow">{{ editingId ? 'ACTUALIZAR REGISTRO' : 'NUEVO REGISTRO' }}</p><h2>{{ editingId ? 'Editar' : 'Crear' }} {{ modal === 'cabecera' ? 'cabecera' : modal === 'lider' ? 'líder' : 'votante' }}</h2></div><button class="icon-button close-button" (click)="closeModal()" aria-label="Cerrar">×</button></header>
+      <header class="modal-header"><div><p class="eyebrow">{{ editingId ? 'ACTUALIZAR REGISTRO' : 'NUEVO REGISTRO' }}</p><h2>{{ editingId ? 'Editar' : 'Crear' }} {{ modal === 'cabecera' ? 'cabecera' : modal === 'lider' ? 'líder' : modal === 'evento' ? 'evento' : 'votante' }}</h2></div><button class="icon-button close-button" (click)="closeModal()" aria-label="Cerrar">×</button></header>
       <form (ngSubmit)="saveEntity()">
         @if (modal === 'cabecera') {
           <div class="form-grid"><label class="span-2">Nombre<input name="nombre" [(ngModel)]="form['nombre']" required maxlength="150"></label><label>Zona<input name="zona" [(ngModel)]="form['zona']"></label><label class="span-2">Descripción<textarea name="descripcion" [(ngModel)]="form['descripcion']" rows="3"></textarea></label></div>
@@ -344,7 +363,16 @@
               <small>Solo puedes asociar el votante a un líder activo.</small>
             </label> }<label>Tipo de documento<select name="tipoDocumento" [(ngModel)]="form['tipoDocumento']" required>@for (item of documentTypes; track item) { <option [value]="item">{{ item }}</option> }</select></label><label>Número de documento<input name="numeroDocumento" [(ngModel)]="form['numeroDocumento']" required></label><label>Nombres<input name="nombres" [(ngModel)]="form['nombres']" required></label><label>Apellidos<input name="apellidos" [(ngModel)]="form['apellidos']" required></label><label>Teléfono<input name="telefono" [(ngModel)]="form['telefono']"></label><label>Departamento del puesto<input name="departamentoVotacion" [(ngModel)]="form['departamentoVotacion']"></label><label>Municipio del puesto<input name="municipioVotacion" [(ngModel)]="form['municipioVotacion']"></label><label>Nombre del puesto de votación<input name="puestoVotacion" [(ngModel)]="form['puestoVotacion']"></label><label>Dirección del puesto de votación<input name="direccion" [(ngModel)]="form['direccion']"></label><label>Barrio<input name="barrio" [(ngModel)]="form['barrio']"></label><label>Mesa de votación<input name="mesaVotacion" [(ngModel)]="form['mesaVotacion']" required></label><label>Estado<select name="estado" [(ngModel)]="form['estado']">@for (item of voterStates; track item) { <option [value]="item">{{ item.replace('_', ' ') }}</option> }</select></label><label class="span-2">Observaciones<textarea name="observaciones" [(ngModel)]="form['observaciones']" rows="3"></textarea></label></div>
         }
-        <div class="modal-actions"><button type="button" class="button outline" (click)="closeModal()" [disabled]="modalSaving">Cancelar</button><button type="submit" class="button primary" [disabled]="modalSaving">{{ modalSaving ? 'Procesando…' : (editingId ? 'Guardar cambios' : 'Crear registro') }}</button></div>
+        @if (modal === 'evento') {
+          <div class="form-grid">
+            <label class="span-2">Título<input name="titulo" [(ngModel)]="form['titulo']" required maxlength="150" placeholder="Ej. Reunión comunitaria"></label>
+            <label>Tipo<input name="tipo" [(ngModel)]="form['tipo']" required maxlength="50" placeholder="Ej. Reunión, jornada"></label>
+            <label>Fecha y hora<input name="fechaHora" type="datetime-local" [(ngModel)]="form['fechaHora']" required></label>
+            <label class="span-2">Lugar<input name="lugar" [(ngModel)]="form['lugar']" required maxlength="250" placeholder="Dirección o sitio del evento"></label>
+            <label class="span-2">Descripción<textarea name="descripcion" [(ngModel)]="form['descripcion']" rows="3" maxlength="1000" placeholder="Detalles adicionales (opcional)"></textarea></label>
+          </div>
+        }
+        <div class="modal-actions"><button type="button" class="button outline" (click)="closeModal()" [disabled]="modalSaving">Cancelar</button><button type="submit" class="button primary" [disabled]="modalSaving">{{ modalSaving ? 'Procesando…' : (editingId ? 'Guardar cambios' : modal === 'evento' ? 'Crear evento' : 'Crear registro') }}</button></div>
       </form>
     </section>
   </div>

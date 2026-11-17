@@ -15,6 +15,10 @@ Angular sirve la aplicación en `http://localhost:4200`. El proxy de desarrollo 
 
 Los valores por entorno están en `src/environments/environment.ts` y `src/environments/environment.prod.ts`. El entorno local deja `apiUrl` vacío y `proxy.conf.json` reenvía `/api` a `http://localhost:8080`. El entorno de producción usa `https://electocotainer.vercel.app` como base; las rutas se normalizan al construirlas para no generar `//api`.
 
+### Google Maps y Street View
+
+El mapa de cabeceras usa OpenStreetMap cuando `googleMapsApiKey` está vacío y permite alternar a imágenes satelitales de Esri. La capa de Esri requiere conexión a internet y conserva la atribución visible del proveedor. Para activar también Google Maps, búsqueda de lugares y Street View, agrega una clave de Google Maps Platform a `googleMapsApiKey` en `src/environments/environment.ts` para desarrollo y en `src/environments/environment.prod.ts` para producción. Habilita Maps JavaScript API y Geocoding API en el proyecto de Google Cloud y configura la facturación. Restringe la clave por referentes HTTP a los dominios locales y de producción y limita las API permitidas. La clave de Maps se entrega al navegador; protégela con esas restricciones y cuotas, no la uses como secreto de servidor.
+
 Para el despliegue Cloudflare Pages + Vercel, configura en los ajustes de entorno del proyecto backend de Vercel:
 
 ```text
