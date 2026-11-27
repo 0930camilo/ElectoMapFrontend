@@ -62,7 +62,6 @@ export class CabecerasMapComponent implements AfterViewInit, OnChanges, OnDestro
   readonly streetViewError = signal('');
   readonly googleMapsLoadError = signal('');
   readonly mapInitializationError = signal('');
-  readonly leafletRotationAvailable = signal(false);
   readonly satelliteView = signal(false);
   readonly mapBearing = signal(0);
   private readonly platformId = inject(PLATFORM_ID);
@@ -74,6 +73,9 @@ export class CabecerasMapComponent implements AfterViewInit, OnChanges, OnDestro
   private selectedMarker?: LayerGroup;
   private areaLayer?: LayerGroup;
   private mapResizeObserver?: ResizeObserver;
+  private readonly handleMapResize = (): void => {
+    this.map?.invalidateSize({ pan: false });
+  };
   private googleMap?: google.maps.Map;
   private googleMarkers: google.maps.Marker[] = [];
   private googleAreaPolygons: google.maps.Polygon[] = [];
@@ -120,7 +122,8 @@ export class CabecerasMapComponent implements AfterViewInit, OnChanges, OnDestro
     if (isPlatformBrowser(this.platformId)) {
       void this.initializeMap().catch((error: unknown) => {
         console.error('No fue posible inicializar el mapa.', error);
-        this.mapInitializationError.set('No se pudo cargar el mapa. Revisa tu conexión e inténtalo de nuevo.');
+        const detail = error instanceof Error ? ` (${error.message})` : '';
+        this.mapInitializationError.set(`No se pudo cargar el mapa${detail}. Revisa tu conexión e inténtalo de nuevo.`);
       });
     }
   }
@@ -138,6 +141,7 @@ export class CabecerasMapComponent implements AfterViewInit, OnChanges, OnDestro
   ngOnDestroy(): void {
     this.searchController?.abort();
     this.mapResizeObserver?.disconnect();
+    window.removeEventListener('resize', this.handleMapResize);
     this.map?.remove();
     this.googleMarkers.forEach(marker => marker.setMap(null));
     this.googleAreaPolygons.forEach(polygon => polygon.setMap(null));
@@ -247,10 +251,7 @@ export class CabecerasMapComponent implements AfterViewInit, OnChanges, OnDestro
       return;
     }
 
-    if (!this.map || !this.leafletRotationAvailable()) return;
-    const bearing = (this.map.getBearing() + degrees + 360) % 360;
-    this.map.setBearing(bearing, { animate: true, duration: 0.3 });
-    this.mapBearing.set(bearing);
+    this.mapBearing.set(0);
   }
 
   resetMapRotation(): void {
@@ -260,9 +261,6 @@ export class CabecerasMapComponent implements AfterViewInit, OnChanges, OnDestro
       return;
     }
 
-    if (this.leafletRotationAvailable()) {
-      this.map?.resetNorth({ animate: true, duration: 0.3 });
-    }
     this.mapBearing.set(0);
   }
 
@@ -375,25 +373,9 @@ export class CabecerasMapComponent implements AfterViewInit, OnChanges, OnDestro
 
   private async initializeLeafletMap(): Promise<void> {
     const leaflet = await import('leaflet');
-    const globalWithLeaflet = globalThis as typeof globalThis & { L?: typeof leaflet };
-    const previousLeaflet = globalWithLeaflet.L;
-    globalWithLeaflet.L = leaflet;
-    try {
-      await import('leaflet-rotate');
-      this.leafletRotationAvailable.set(true);
-    } catch (error: unknown) {
-      this.leafletRotationAvailable.set(false);
-      console.warn('La rotación del mapa no está disponible; se continuará sin el plugin.', error);
-    } finally {
-      globalWithLeaflet.L = previousLeaflet ?? leaflet;
-    }
     this.leaflet = leaflet;
     const initialCoordinates = this.initialCoordinates();
     this.map = leaflet.map(this.mapElement.nativeElement, {
-      rotate: true,
-      rotateControl: false,
-      touchRotate: true,
-      shiftKeyRotate: true,
       dragging: true,
       touchZoom: true,
       doubleClickZoom: true,
@@ -419,15 +401,16 @@ export class CabecerasMapComponent implements AfterViewInit, OnChanges, OnDestro
     );
     this.markers = leaflet.layerGroup().addTo(this.map);
     this.selectedMarker = leaflet.layerGroup().addTo(this.map);
-    this.mapResizeObserver = new ResizeObserver(() => this.map?.invalidateSize({ pan: false }));
-    this.mapResizeObserver.observe(this.mapElement.nativeElement);
+    if (typeof ResizeObserver !== 'undefined') {
+      this.mapResizeObserver = new ResizeObserver(this.handleMapResize);
+      this.mapResizeObserver.observe(this.mapElement.nativeElement);
+    } else {
+      window.addEventListener('resize', this.handleMapResize);
+    }
     requestAnimationFrame(() => this.map?.invalidateSize({ pan: false }));
     this.map.on('click', event => {
       if (this.selectionMode) this.pointSelected.emit([event.latlng.lat, event.latlng.lng]);
     });
-    if (this.leafletRotationAvailable()) {
-      this.map.on('rotate', () => this.mapBearing.set(this.map?.getBearing() ?? 0));
-    }
     this.renderMarkers();
   }
 

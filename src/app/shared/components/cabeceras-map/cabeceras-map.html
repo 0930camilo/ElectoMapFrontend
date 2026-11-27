@@ -60,11 +60,6 @@
       <button class="button outline" type="button" (click)="toggleLeafletMapType()">
         {{ leafletMapTypeLabel }}
       </button>
-      @if (leafletRotationAvailable()) {
-        <button class="button outline map-rotate-button" type="button" (click)="rotateMap(-45)" aria-label="Girar mapa 45 grados a la izquierda" title="Girar a la izquierda">↶</button>
-        <button class="button outline map-rotate-button" type="button" (click)="rotateMap(45)" aria-label="Girar mapa 45 grados a la derecha" title="Girar a la derecha">↷</button>
-        <button class="button outline" type="button" (click)="resetMapRotation()" [disabled]="mapBearing() === 0">Restablecer norte</button>
-      }
     </div>
     <p class="geocoding-attribution" role="status">
       @if (googleMapsLoadError()) {
@@ -73,9 +68,6 @@
         Google Maps no está configurado. Puedes alternar entre OpenStreetMap y la vista satelital de Esri. Street View requiere una clave de Google Maps.
       }
       La búsqueda de lugares usa OpenStreetMap.
-      @if (!leafletRotationAvailable()) {
-        La rotación no está disponible en este navegador; puedes seguir moviendo y acercando el mapa.
-      }
     </p>
   }
   @if (streetViewError()) {
