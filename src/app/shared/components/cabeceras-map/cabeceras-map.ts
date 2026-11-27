@@ -19,6 +19,7 @@ import { importLibrary, setOptions } from '@googlemaps/js-api-loader';
 import type { LayerGroup, Map as LeafletMap, TileLayer } from 'leaflet';
 import { environment } from '../../../../environments/environment';
 import { Cabecera } from '../../../module/cabeceras/model/cabecera.model';
+import { CabeceraInfluenceArea } from '../../../module/cabeceras/model/cabecera-influence-area.model';
 import { Leader } from '../../../module/lideres/model/leader.model';
 
 interface LocationResult {
@@ -44,6 +45,10 @@ export class CabecerasMapComponent implements AfterViewInit, OnChanges, OnDestro
   @Input() selectionMode = false;
   @Input() selectedCoordinates: [number, number] | null = null;
   @Input() focusedCabeceraId: number | null = null;
+  @Input() markerColors: Record<number, string> = {};
+  @Input() markerDetails: Record<number, string[]> = {};
+  @Input() areas: CabeceraInfluenceArea[] = [];
+  @Input() boundaryCoordinates: [number, number][] = [];
   @Output() pointSelected = new EventEmitter<[number, number]>();
   @Output() cabeceraSelected = new EventEmitter<Cabecera>();
   @ViewChild('mapElement', { static: true }) private mapElement!: ElementRef<HTMLDivElement>;
@@ -65,8 +70,10 @@ export class CabecerasMapComponent implements AfterViewInit, OnChanges, OnDestro
   private satelliteMapLayer?: TileLayer;
   private markers?: LayerGroup;
   private selectedMarker?: LayerGroup;
+  private areaLayer?: LayerGroup;
   private googleMap?: google.maps.Map;
   private googleMarkers: google.maps.Marker[] = [];
+  private googleAreaPolygons: google.maps.Polygon[] = [];
   private googleSelectedMarker?: google.maps.Marker;
   private googleInfoWindow?: google.maps.InfoWindow;
   private googleGeocoder?: google.maps.Geocoder;
@@ -124,6 +131,7 @@ export class CabecerasMapComponent implements AfterViewInit, OnChanges, OnDestro
     this.searchController?.abort();
     this.map?.remove();
     this.googleMarkers.forEach(marker => marker.setMap(null));
+    this.googleAreaPolygons.forEach(polygon => polygon.setMap(null));
     this.googleSelectedMarker?.setMap(null);
   }
 
@@ -421,6 +429,7 @@ export class CabecerasMapComponent implements AfterViewInit, OnChanges, OnDestro
 
     this.markers.clearLayers();
     this.selectedMarker.clearLayers();
+    this.renderLeafletAreas();
     const positioned = this.geolocatedCabeceras;
     for (const cabecera of positioned) {
       const coordinates = this.coordinatesFor(cabecera);
@@ -428,11 +437,12 @@ export class CabecerasMapComponent implements AfterViewInit, OnChanges, OnDestro
 
       const marker = this.leaflet.circleMarker(coordinates, {
         color: '#ffffff',
-        fillColor: '#6055d9',
+        fillColor: this.markerColors[cabecera.id] || '#6055d9',
         fillOpacity: 0.95,
         radius: 8,
         weight: 2,
       }).bindPopup(this.createCabeceraInfo(cabecera)).addTo(this.markers);
+      marker.bringToFront();
       marker.on('click', () => {
         this.clickedCabeceraId = cabecera.id;
         this.cabeceraSelected.emit(cabecera);
@@ -451,7 +461,10 @@ export class CabecerasMapComponent implements AfterViewInit, OnChanges, OnDestro
 
     if (this.selectionMode || !fitToCabeceras) return;
 
-    if (positioned.length === 1) {
+    if (this.boundaryCoordinates.length >= 4) {
+      const bounds = this.leaflet.latLngBounds(this.boundaryCoordinates);
+      this.map.fitBounds(bounds, { maxZoom: 12, padding: [24, 24] });
+    } else if (positioned.length === 1) {
       const coordinates = this.coordinatesFor(positioned[0]);
       if (coordinates) this.map.setView(coordinates, 12);
     } else if (positioned.length > 1) {
@@ -464,6 +477,7 @@ export class CabecerasMapComponent implements AfterViewInit, OnChanges, OnDestro
 
   private renderGoogleMarkers(fitToCabeceras: boolean): void {
     if (!this.googleMap) return;
+    this.renderGoogleAreas();
     this.googleMarkers.forEach(marker => marker.setMap(null));
     this.googleMarkers = [];
     const positioned = this.geolocatedCabeceras;
@@ -476,7 +490,7 @@ export class CabecerasMapComponent implements AfterViewInit, OnChanges, OnDestro
         map: this.selectionMode ? null : this.googleMap,
         position: { lat: coordinates[0], lng: coordinates[1] },
         title: cabecera.nombre,
-        icon: this.googleMarkerIcon('#6055d9', 8),
+        icon: this.googleMarkerIcon(this.markerColors[cabecera.id] || '#6055d9', 8),
       });
       marker.addListener('click', () => {
         this.clickedCabeceraId = cabecera.id;
@@ -498,7 +512,14 @@ export class CabecerasMapComponent implements AfterViewInit, OnChanges, OnDestro
     }
 
     if (this.selectionMode || !fitToCabeceras) return;
-    if (positioned.length === 1) {
+    if (this.boundaryCoordinates.length >= 4) {
+      const bounds = new google.maps.LatLngBounds();
+      this.boundaryCoordinates.forEach(([lat, lng]) => bounds.extend({ lat, lng }));
+      this.googleMap.fitBounds(bounds, 48);
+      google.maps.event.addListenerOnce(this.googleMap, 'idle', () => {
+        if ((this.googleMap?.getZoom() ?? 0) > 12) this.googleMap?.setZoom(12);
+      });
+    } else if (positioned.length === 1) {
       const coordinates = this.coordinatesFor(positioned[0]);
       if (coordinates) this.googleMap.setCenter({ lat: coordinates[0], lng: coordinates[1] });
       this.googleMap.setZoom(12);
@@ -513,6 +534,90 @@ export class CabecerasMapComponent implements AfterViewInit, OnChanges, OnDestro
         if ((this.googleMap?.getZoom() ?? 0) > 12) this.googleMap?.setZoom(12);
       });
     }
+  }
+
+  private renderLeafletAreas(): void {
+    if (!this.leaflet || !this.map) return;
+    if (!this.areaLayer) this.areaLayer = this.leaflet.layerGroup().addTo(this.map);
+    this.areaLayer.clearLayers();
+    for (const area of this.areas) {
+      if (area.coordinates.length < 3) continue;
+      const polygon = this.leaflet.polygon(area.coordinates, {
+        color: '#ffffff',
+        weight: 2,
+        opacity: 0.95,
+        fillColor: area.color,
+        fillOpacity: 0.72,
+      }).bindPopup(this.createAreaInfo(area)).addTo(this.areaLayer);
+      polygon.on('click', () => {
+        const cabecera = this.cabeceras.find(item => item.id === area.id);
+        if (!cabecera) return;
+        this.clickedCabeceraId = cabecera.id;
+        this.cabeceraSelected.emit(cabecera);
+      });
+    }
+    if (this.boundaryCoordinates.length >= 4) {
+      this.leaflet.polyline(this.boundaryCoordinates, {
+        color: '#253047',
+        weight: 3,
+        opacity: 0.95,
+        interactive: false,
+      }).addTo(this.areaLayer);
+    }
+  }
+
+  private renderGoogleAreas(): void {
+    if (!this.googleMap) return;
+    this.googleAreaPolygons.forEach(polygon => polygon.setMap(null));
+    this.googleAreaPolygons = [];
+    for (const area of this.areas) {
+      if (area.coordinates.length < 3) continue;
+      const polygon = new google.maps.Polygon({
+        map: this.googleMap,
+        paths: area.coordinates.map(([lat, lng]) => ({ lat, lng })),
+        strokeColor: '#ffffff',
+        strokeOpacity: 0.95,
+        strokeWeight: 2,
+        fillColor: area.color,
+        fillOpacity: 0.72,
+        clickable: true,
+      });
+      polygon.addListener('click', (event: google.maps.PolyMouseEvent) => {
+        const cabecera = this.cabeceras.find(item => item.id === area.id);
+        if (!cabecera) return;
+        this.clickedCabeceraId = cabecera.id;
+        this.cabeceraSelected.emit(cabecera);
+        this.googleInfoWindow?.setContent(this.createAreaInfo(area));
+        if (event.latLng) this.googleInfoWindow?.setPosition(event.latLng);
+        this.googleInfoWindow?.open({ map: this.googleMap });
+      });
+      this.googleAreaPolygons.push(polygon);
+    }
+    if (this.boundaryCoordinates.length >= 4) {
+      this.googleAreaPolygons.push(new google.maps.Polygon({
+        map: this.googleMap,
+        paths: this.boundaryCoordinates.map(([lat, lng]) => ({ lat, lng })),
+        strokeColor: '#253047',
+        strokeOpacity: 0.95,
+        strokeWeight: 3,
+        fillOpacity: 0,
+        clickable: false,
+      }));
+    }
+  }
+
+  private createAreaInfo(area: CabeceraInfluenceArea): HTMLElement {
+    const content = document.createElement('div');
+    content.className = 'cabecera-map-popup';
+    const name = document.createElement('strong');
+    name.textContent = area.nombre;
+    content.append(name);
+    for (const detail of area.details) {
+      const line = document.createElement('p');
+      line.textContent = detail;
+      content.append(line);
+    }
+    return content;
   }
 
   private googleMarkerIcon(color: string, scale: number): google.maps.Symbol {
@@ -531,6 +636,16 @@ export class CabecerasMapComponent implements AfterViewInit, OnChanges, OnDestro
     content.className = 'cabecera-map-popup';
     const name = document.createElement('strong');
     name.textContent = cabecera.nombre;
+    const customDetails = this.markerDetails[cabecera.id];
+    if (customDetails) {
+      content.append(name);
+      for (const detail of customDetails) {
+        const line = document.createElement('p');
+        line.textContent = detail;
+        content.append(line);
+      }
+      return content;
+    }
     const zone = document.createElement('p');
     zone.textContent = `Zona: ${cabecera.zona || 'Sin especificar'}`;
     const state = document.createElement('p');

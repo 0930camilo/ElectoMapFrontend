@@ -20,16 +20,20 @@ import { AssignmentHistory, OcrCensoResult, Voter } from './module/votantes/mode
 import { ImportValidation } from './module/importaciones/model/import.model';
 import { VotanteService } from './module/votantes/services/votante.service';
 import { CabecerasMapComponent } from './shared/components/cabeceras-map/cabeceras-map';
-import { Evento } from './module/eventos/model/evento.model';
+import { Evento, EventoEnvioResponse, EventoRequest } from './module/eventos/model/evento.model';
 import { EventoService } from './module/eventos/services/evento.service';
+import { ConfiguracionCorreo } from './module/eventos/model/configuracion-correo.model';
+import { ConfiguracionCorreoService } from './module/eventos/services/configuracion-correo.service';
 import { ChatWidgetComponent } from './shared/components/chat-widget/chat-widget';
+import { ElectoMapAiComponent } from './module/ai/components/electomap-ai/electomap-ai';
+import { CabecerasDatasetViewComponent } from './module/cabeceras/components/cabeceras-dataset-view/cabeceras-dataset-view';
 
-type Section = 'dashboard' | 'cabeceras' | 'lideres' | 'votantes' | 'importaciones' | 'eventos' | 'auditoria';
+type Section = 'dashboard' | 'cabeceras' | 'lideres' | 'votantes' | 'importaciones' | 'eventos' | 'auditoria' | 'ai' | 'cabeceras-historicas';
 type Entity = 'cabecera' | 'lider' | 'votante' | 'evento';
 
 @Component({
   selector: 'app-root',
-  imports: [CommonModule, FormsModule, CabecerasMapComponent, ChatWidgetComponent],
+  imports: [CommonModule, FormsModule, CabecerasMapComponent, ChatWidgetComponent, ElectoMapAiComponent, CabecerasDatasetViewComponent],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
@@ -40,6 +44,7 @@ export class App {
   private readonly importApi = inject(ImportacionService);
   private readonly auditApi = inject(AuditoriaService);
   private readonly eventoApi = inject(EventoService);
+  private readonly correoApi = inject(ConfiguracionCorreoService);
   private readonly liderApi = inject(LiderService);
   private readonly votanteApi = inject(VotanteService);
   private readonly apiErrors = inject(ApiErrorService);
@@ -69,6 +74,16 @@ export class App {
   notice = '';
   modal: Entity | null = null;
   modalSaving = false;
+  emailConfigurationOpen = false;
+  emailConfigurationLoading = false;
+  emailConfigurationSaving = false;
+  emailConfigurationError = '';
+  emailConfiguration: ConfiguracionCorreo | null = null;
+  emailApplicationKey = '';
+  eventSendTarget: Evento | null = null;
+  eventRecipients: Leader[] = [];
+  selectedEventLeaderIds: number[] = [];
+  eventSending = false;
   profileModalOpen = false;
   profileLoading = false;
   profileError = '';
@@ -167,6 +182,9 @@ export class App {
   get activeLeaderOptions(): Leader[] {
     return this.leaderOptions.filter(leader => leader.estado === 'ACTIVO');
   }
+  get eventEligibleLeaders(): Leader[] {
+    return this.eventRecipients.filter(leader => leader.estado === 'ACTIVO' && !!leader.email?.trim());
+  }
   get activeCabeceraOptions(): Cabecera[] {
     return this.cabeceraOptions.filter(cabecera => cabecera.estado === 'ACTIVA');
   }
@@ -209,6 +227,8 @@ export class App {
       dashboard: 'Resumen general', cabeceras: 'Cabeceras',
       lideres: this.isLeader ? 'Mi perfil' : 'Líderes', votantes: 'Votantes',
       importaciones: 'Importar votantes', eventos: 'Eventos', auditoria: 'Auditoría',
+      ai: 'ElectoMap AI',
+      'cabeceras-historicas': 'Resultados históricos',
     } satisfies Record<Section, string>)[this.section];
   }
 
@@ -406,6 +426,8 @@ export class App {
             this.leaderOptions = await this.loadAllLideres();
           }
           break;
+        case 'ai': break;
+        case 'cabeceras-historicas': break;
       }
     });
   }
@@ -471,7 +493,7 @@ export class App {
     });
   }
 
-  openEdit(entity: Entity, value: Cabecera | Leader | Voter): void {
+  openEdit(entity: Entity, value: Cabecera | Leader | Voter | Evento): void {
     this.modal = entity;
     this.editingId = value.id;
     if (entity === 'cabecera') {
@@ -507,6 +529,15 @@ export class App {
         puestoVotacion: row.puestoVotacion ?? '',
         direccion: row.direccion ?? '', barrio: row.barrio ?? '',
         mesaVotacion: row.mesaVotacion, estado: row.estado, observaciones: row.observaciones ?? '',
+      };
+    } else {
+      const row = value as Evento;
+      this.form = {
+        titulo: row.titulo,
+        tipo: row.tipo,
+        descripcion: row.descripcion ?? '',
+        fechaHora: this.toDateTimeLocal(row.fechaHora),
+        lugar: row.lugar,
       };
     }
   }
@@ -651,21 +682,27 @@ export class App {
           }
           await this.loadVotantes();
           break;
-        case 'evento':
-          await firstValueFrom(this.eventoApi.create({
+        case 'evento': {
+          const eventRequest: EventoRequest = {
             titulo: value['titulo'].trim(),
             tipo: value['tipo'].trim(),
             descripcion: value['descripcion'].trim(),
             fechaHora: value['fechaHora'],
             lugar: value['lugar'].trim(),
-          }));
-          this.page = 0;
+          };
+          if (id) {
+            await firstValueFrom(this.eventoApi.update(id, eventRequest));
+          } else {
+            await firstValueFrom(this.eventoApi.create(eventRequest));
+            this.page = 0;
+          }
           await this.loadEventos();
           break;
         }
+        }
         this.modal = null;
         this.notice = entity === 'evento'
-          ? 'El evento se creó correctamente.'
+          ? id ? 'El evento se actualizó correctamente.' : 'El evento se creó correctamente.'
           : id ? 'Cambios guardados correctamente.' : 'Registro creado correctamente.';
       });
     } finally {
@@ -767,6 +804,138 @@ export class App {
       await this.loadVotantes();
       this.notice = 'Votante eliminado de las consultas normales.';
     });
+  }
+
+  async deleteEvent(row: Evento): Promise<void> {
+    if (!isPlatformBrowser(this.platformId) || !window.confirm(`¿Eliminar el evento "${row.titulo}"?`)) return;
+    await this.run(async () => {
+      await firstValueFrom(this.eventoApi.delete(row.id));
+      await this.loadEventos();
+      if (!this.eventos.length && this.page > 0) {
+        this.page -= 1;
+        await this.loadEventos();
+      }
+      this.notice = 'El evento se eliminó correctamente.';
+    });
+  }
+
+  async openEventSend(row: Evento): Promise<void> {
+    this.clearMessage();
+    this.eventSendTarget = row;
+    this.eventRecipients = [];
+    this.selectedEventLeaderIds = [];
+    await this.run(async () => {
+      this.eventRecipients = await this.loadAllLideres();
+    });
+  }
+
+  closeEventSend(): void {
+    if (this.eventSending) return;
+    this.eventSendTarget = null;
+    this.eventRecipients = [];
+    this.selectedEventLeaderIds = [];
+  }
+
+  toggleEventLeader(id: number, event: Event): void {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement)) return;
+    this.selectedEventLeaderIds = target.checked
+      ? [...new Set([...this.selectedEventLeaderIds, id])]
+      : this.selectedEventLeaderIds.filter(selectedId => selectedId !== id);
+  }
+
+  selectAllEventLeaders(event: Event): void {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement)) return;
+    this.selectedEventLeaderIds = target.checked
+      ? this.eventEligibleLeaders.map(leader => leader.id)
+      : [];
+  }
+
+  async sendEventInvitations(): Promise<void> {
+    if (!this.eventSendTarget || this.eventSending) return;
+    if (!this.selectedEventLeaderIds.length) {
+      this.error = 'Selecciona al menos un líder activo con correo registrado.';
+      return;
+    }
+    this.eventSending = true;
+    this.clearMessage();
+    try {
+      const result = await firstValueFrom(this.eventoApi.sendToLeaders(
+        this.eventSendTarget.id,
+        this.selectedEventLeaderIds,
+      ));
+      this.notice = this.eventSendSummary(result);
+      this.eventSending = false;
+      this.closeEventSend();
+    } catch (cause) {
+      this.error = this.errorMessage(cause, 'default');
+    } finally {
+      this.eventSending = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  async openEmailConfiguration(): Promise<void> {
+    this.clearMessage();
+    this.emailConfigurationOpen = true;
+    this.emailConfigurationLoading = true;
+    this.emailConfigurationError = '';
+    this.emailConfiguration = null;
+    this.emailApplicationKey = '';
+    try {
+      this.emailConfiguration = await firstValueFrom(this.correoApi.get());
+    } catch (cause) {
+      this.emailConfigurationError = this.errorMessage(cause, 'default');
+    } finally {
+      this.emailConfigurationLoading = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  closeEmailConfiguration(): void {
+    if (this.emailConfigurationSaving) return;
+    this.emailConfigurationOpen = false;
+    this.emailConfigurationError = '';
+    this.emailApplicationKey = '';
+  }
+
+  async saveEmailConfiguration(): Promise<void> {
+    const claveAplicacion = this.emailApplicationKey.replace(/\s/g, '');
+    if (!claveAplicacion) {
+      this.emailConfigurationError = 'Ingresa la clave de aplicación de Gmail.';
+      return;
+    }
+    this.emailConfigurationSaving = true;
+    this.emailConfigurationError = '';
+    try {
+      const request = { claveAplicacion };
+      this.emailConfiguration = await firstValueFrom(
+        this.emailConfiguration?.configurado
+          ? this.correoApi.updateApplicationKey(request)
+          : this.correoApi.save(request),
+      );
+      this.emailApplicationKey = '';
+      this.emailConfigurationOpen = false;
+      this.notice = 'La configuración de correo se guardó correctamente.';
+    } catch (cause) {
+      this.emailConfigurationError = this.errorMessage(cause, 'default');
+    } finally {
+      this.emailConfigurationSaving = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  private eventSendSummary(result: EventoEnvioResponse): string {
+    const failedIds = result.lideresFallidos ?? [];
+    const failedNames = failedIds
+      .map(id => this.eventRecipients.find(leader => leader.id === id))
+      .filter((leader): leader is Leader => !!leader)
+      .map(leader => `${leader.nombres} ${leader.apellidos}`);
+    const summary = `Invitaciones enviadas: ${result.enviados} de ${result.lideresSeleccionados}.`;
+    return failedNames.length
+      ? `${summary} No se pudieron enviar a: ${failedNames.join(', ')}.`
+      : summary;
   }
 
   selectFile(event: Event): void {
@@ -899,6 +1068,13 @@ export class App {
       case 'evento': return { titulo: '', tipo: '', descripcion: '', fechaHora: '', lugar: '' };
     }
   }
+  private toDateTimeLocal(value: string): string {
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime())) return '';
+    const twoDigits = (part: number): string => String(part).padStart(2, '0');
+    return `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}`
+      + `T${twoDigits(date.getHours())}:${twoDigits(date.getMinutes())}`;
+  }
   private validCoordinates(latitude?: number | null, longitude?: number | null): [number, number] | null {
     if (typeof latitude !== 'number' || typeof longitude !== 'number'
       || !Number.isFinite(latitude) || !Number.isFinite(longitude)
@@ -916,7 +1092,7 @@ export class App {
     };
   }
   private allowed(section: Section): boolean {
-    return this.isAdmin || (this.isLeader && ['dashboard', 'lideres', 'votantes', 'importaciones'].includes(section));
+    return this.isAdmin || (this.isLeader && ['dashboard', 'lideres', 'votantes', 'importaciones', 'ai'].includes(section));
   }
   private clearMessage(): void { this.error = ''; this.notice = ''; }
   private async run(operation: () => Promise<void>, errorContext: 'login' | 'default' = 'default'): Promise<void> {

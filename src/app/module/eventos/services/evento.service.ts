@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClientService } from '../../../core/services/api-client.service';
 import { Page } from '../../../shared/interface/api.models';
-import { Evento, EventoRequest } from '../model/evento.model';
+import { Evento, EventoEnvioResponse, EventoRequest } from '../model/evento.model';
 
 @Injectable({ providedIn: 'root' })
 export class EventoService {
@@ -14,5 +14,17 @@ export class EventoService {
 
   create(value: EventoRequest): Observable<Evento> {
     return this.api.request('/api/eventos', 'POST', value);
+  }
+
+  update(id: number, value: EventoRequest): Observable<Evento> {
+    return this.api.request(`/api/eventos/${id}`, 'PUT', value);
+  }
+
+  delete(id: number): Observable<unknown> {
+    return this.api.request(`/api/eventos/${id}`, 'DELETE');
+  }
+
+  sendToLeaders(id: number, liderIds: number[]): Observable<EventoEnvioResponse> {
+    return this.api.request(`/api/eventos/${id}/enviar`, 'POST', { liderIds });
   }
 }

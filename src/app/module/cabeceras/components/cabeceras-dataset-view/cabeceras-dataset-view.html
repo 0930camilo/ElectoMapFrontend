@@ -1,0 +1,227 @@
+<section class="dataset-view">
+  <div class="dataset-intro panel">
+    <div>
+      <p class="eyebrow">REFERENCIA ELECTORAL</p>
+      <h2>Resultados históricos por cabecera</h2>
+      <p>Explora los votos y porcentajes del dataset histórico, ubicados en el mapa según sus coordenadas.</p>
+    </div>
+    <span class="historical-badge">1 elección histórica</span>
+  </div>
+
+  <div class="dataset-warning" role="note">
+    <span aria-hidden="true">ⓘ</span>
+    <p><strong>Esto es una línea base de persistencia, no una predicción validada.</strong>
+      Repite el porcentaje histórico disponible por cabecera. Solo hay datos de una elección;
+      no mide tendencias ni probabilidades de victoria.</p>
+  </div>
+
+  @if (loading) {
+    <div class="loading"><span class="spinner"></span> Cargando dataset histórico…</div>
+  } @else if (error) {
+    <div class="empty-state dataset-error" role="alert">{{ error }}</div>
+  } @else if (!rows.length) {
+    <div class="empty-state">El dataset no contiene resultados históricos para mostrar.</div>
+  } @else {
+    <div class="dataset-metrics">
+      <article class="metric-card"><span class="metric-label">Cabeceras en el dataset</span><strong>{{ rows.length }}</strong><small>Ubicaciones históricas</small></article>
+      <article class="metric-card"><span class="metric-label">Votos válidos históricos</span><strong>{{ (generalSummary?.totalVotosValidos ?? totalHistoricalVotes) | number }}</strong><small>Suma general del dataset</small></article>
+      <article class="metric-card"><span class="metric-label">Elecciones disponibles</span><strong>1</strong><small>No permite evaluar tendencias</small></article>
+    </div>
+
+    @if (summaryError) {
+      <div class="empty-state dataset-error" role="alert">{{ summaryError }}</div>
+    } @else if (generalSummary; as summary) {
+      <article class="panel general-summary">
+        <div class="panel-heading general-summary-heading">
+          <div>
+            <p class="eyebrow">RESULTADO GENERAL</p>
+            <h2>Margen entre los partidos</h2>
+          </div>
+          <span class="winner-pill" [style.--winner-color]="summary.colorGanadorHistorico">
+            Ganador: {{ partyName(summary.partidoGanadorHistorico) }}
+          </span>
+        </div>
+        <div class="summary-margin">
+          <div><span>Ventaja frente al segundo</span><strong>{{ summary.diferenciaVotosPrimerSegundo | number }} votos</strong></div>
+          <div><span>Diferencia porcentual</span><strong>{{ summary.diferenciaPorcentualPrimerSegundo | number:'1.2-2' }} puntos</strong></div>
+        </div>
+        <div class="general-party-results">
+          @for (party of summary.partidos; track party.partido) {
+            <div class="general-party-result">
+              <div class="general-party-label">
+                <span class="party-dot" [style.background]="party.color"></span>
+                <strong>{{ partyName(party.partido) }}</strong>
+                <span>{{ party.votos | number }} votos</span>
+                <b>{{ party.porcentajeVotosValidos | number:'1.2-2' }}%</b>
+              </div>
+              <div class="party-track"><i [style.width.%]="party.porcentajeVotosValidos" [style.background]="party.color"></i></div>
+              @if (party.partido.toLowerCase() !== summary.partidoGanadorHistorico.toLowerCase()) {
+                <small>−{{ party.diferenciaVotosContraGanador | number }} votos · −{{ party.diferenciaPorcentualContraGanador | number:'1.2-2' }} puntos frente al ganador</small>
+              }
+            </div>
+          }
+        </div>
+      </article>
+    }
+
+    <section class="party-advancement" aria-label="Comparación numérica por partido">
+      <article class="panel party-advancement-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">COMPARACIÓN NUMÉRICA</p>
+            <h2>Avance frente a la referencia histórica</h2>
+            <p class="muted">Selecciona un partido para comparar los registros de la organización con sus votos históricos.</p>
+          </div>
+          <label class="party-select-label">
+            Partido
+            <select [value]="selectedParty" (change)="onPartySelectionChange($event)">
+              @for (party of generalSummary?.partidos ?? []; track party.partido) {
+                <option [value]="party.partido">{{ partyName(party.partido) }}</option>
+              }
+            </select>
+          </label>
+        </div>
+
+        @if (loadingPartyAdvancement) {
+          <div class="loading"><span class="spinner"></span> Calculando comparación...</div>
+        } @else if (partyAdvancementError) {
+          <div class="empty-state dataset-error" role="alert">{{ partyAdvancementError }}</div>
+        } @else if (partyAdvancement; as advancement) {
+          <div class="advancement-warning" role="note">{{ advancement.aclaracion }}</div>
+          <div class="advancement-metrics">
+            <article><span>Votos históricos comparables</span><strong>{{ advancement.votosHistoricosPartido | number }}</strong><small>{{ advancement.porcentajeHistoricoPartido | number:'1.2-2' }}% de {{ advancement.votosValidosHistoricosComparables | number }} votos válidos</small></article>
+            <article><span>Posibles votantes registrados</span><strong>{{ advancement.posiblesVotantesRegistradosComparables | number }}</strong><small>{{ advancement.registrosNoInteresadosComparables | number }} registros marcados como no interesados</small></article>
+            <article><span>Brecha contra referencia</span><strong>{{ advancement.diferenciaContraReferenciaHistorica | number }}</strong><small>{{ advancement.registrosIgualanReferenciaNumerica ? 'La cifra registrada iguala o supera la referencia' : 'Registros que faltan para igualar la referencia' }}</small></article>
+            <article><span>Avance numérico</span><strong>{{ advancement.avancePorcentualReferencia | number:'1.0-2' }}%</strong><small>{{ advancement.cabecerasComparables }} cabeceras comparables · {{ advancement.cabecerasSinCoincidenciaHistorica }} sin coincidencia</small></article>
+          </div>
+          <div class="advancement-track" aria-label="Avance numérico respecto a la referencia histórica">
+            <i [style.width.%]="progressWidth(advancement.avancePorcentualReferencia)" [style.background]="advancement.colorPartido"></i>
+          </div>
+          @if (advancement.avancePorcentualReferencia > 100) {
+            <small class="advancement-overflow">El avance supera el 100%; la barra se limita visualmente al 100%.</small>
+          }
+
+          @if (partyAdvancementMapRows.length) {
+            <app-cabeceras-map
+              [cabeceras]="partyAdvancementMapRows"
+              [markerColors]="partyAdvancementMarkerColors"
+              [markerDetails]="partyAdvancementMarkerDetails"
+              headingTitle="Referencia histórica por cabecera"
+              headingDescription="Los marcadores muestran la distribución geográfica de cabeceras comparables; sus cifras no representan votos confirmados.">
+            </app-cabeceras-map>
+          }
+
+          <div class="table-scroll advancement-table"><table>
+            <thead>
+              <tr><th>Cabecera</th><th>Votos históricos</th><th>Porcentaje histórico</th><th>Posibles votantes</th><th>No interesados</th><th>Diferencia</th><th>Avance</th><th>Registros por estado</th></tr>
+            </thead>
+            <tbody>
+              @for (cabecera of advancement.avancePorCabecera; track cabecera.cabeceraId ?? cabecera.nombre) {
+                <tr>
+                  <td>{{ cabecera.nombre }}</td>
+                  <td>{{ cabecera.votosHistoricosPartido | number }}</td>
+                  <td>{{ cabecera.porcentajeHistoricoPartido | number:'1.2-2' }}%</td>
+                  <td>{{ cabecera.posiblesVotantesRegistrados | number }}</td>
+                  <td>{{ cabecera.registrosNoInteresados | number }}</td>
+                  <td>{{ cabecera.diferenciaContraReferenciaHistorica | number }}</td>
+                  <td>{{ cabecera.avancePorcentualReferencia | number:'1.0-2' }}%</td>
+                  <td>
+                    <span class="state-counts">
+                      @for (state of cabecera.registrosPorEstado | keyvalue; track state.key) {
+                        <span>{{ state.key }}: {{ state.value | number }}</span>
+                      } @empty {
+                        Sin registros
+                      }
+                    </span>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="8">No hay cabeceras comparables para este partido.</td></tr>
+              }
+            </tbody>
+          </table></div>
+          <p class="organization-disclaimer">Esta es una comparación de cantidades agregadas, no una predicción. Los registros no son votos confirmados ni indican preferencia electoral.</p>
+        }
+      </article>
+    </section>
+
+    <app-cabeceras-map
+      [cabeceras]="mapRows"
+      [focusedCabeceraId]="selectedMapCabeceraId"
+      [markerColors]="markerColors"
+      [markerDetails]="markerDetails"
+      [areas]="influenceAreas"
+      [boundaryCoordinates]="boundaryCoordinates"
+      headingTitle="Mapa de resultados históricos"
+      headingDescription="Contorno municipal de Moñitos (MGN/DANE 2021). Solo se muestran marcadores dentro del límite y las áreas se recortan para no incluir el mar."
+      (cabeceraSelected)="selectMapCabecera($event)">
+    </app-cabeceras-map>
+    <div class="area-legend" aria-label="Leyenda de partidos históricos">
+      <strong>Partido con más votos en la elección histórica</strong>
+      <span><i style="background:#C8102E"></i>Liberal</span>
+      <span><i style="background:#1D4ED8"></i>Conservador</span>
+      <span><i style="background:#6B7280"></i>Independiente</span>
+      <small>El contorno es el límite municipal de Moñitos (MGN/DANE 2021); las áreas coloreadas son aproximadas por proximidad, pero quedan recortadas al municipio.</small>
+    </div>
+
+    @if (selectedRow; as selected) {
+      <article class="selected-result panel">
+        <div class="selected-result-heading">
+          <div><p class="eyebrow">DETALLE SELECCIONADO</p><h2>{{ selected.nombre }}</h2></div>
+          <span class="winner-pill" [style.--winner-color]="selected.color">
+            Ganador histórico: {{ partyName(selected.partidoGanadorHistorico) }}
+          </span>
+        </div>
+        <div class="party-results">
+          @for (party of partyResults(selected); track party.key) {
+            <div class="party-result">
+              <div class="party-label"><span class="party-dot" [style.background]="party.color"></span><strong>{{ party.name }}</strong><span>{{ party.votes | number }} votos</span><b>{{ party.percentage | number:'1.0-2' }}%</b></div>
+              <div class="party-track"><i [style.width.%]="party.percentage" [style.background]="party.color"></i></div>
+            </div>
+          }
+        </div>
+        <div class="coordinate-note">
+          <span>Votos válidos: <strong>{{ validVotes(selected) | number }}</strong></span>
+          <span>Latitud: <strong>{{ selected.latitud }}</strong></span>
+          <span>Longitud: <strong>{{ selected.longitud }}</strong></span>
+        </div>
+      </article>
+    }
+
+    <article class="panel dataset-table-panel">
+      <div class="panel-heading"><div><h2>Resumen por cabecera</h2><p class="muted">Selecciona una fila para ver sus porcentajes y ubicarla en el mapa.</p></div></div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Cabecera</th><th>Votos válidos</th><th>Ganador histórico</th><th>Porcentaje del ganador</th><th>Segundo lugar</th><th>Porcentaje del segundo</th><th>Ubicación</th></tr></thead>
+        <tbody>
+          @for (row of rows; track $index) {
+            @let runnerUp = partyResults(row)[1];
+            <tr [class.dataset-row-selected]="selectedName === row.nombre">
+              <td><button class="cell-link" type="button" (click)="selectRow(row)">{{ row.nombre }}</button></td>
+              <td>{{ validVotes(row) | number }}</td>
+              <td><span class="winner-cell"><i [style.background]="row.color"></i>{{ partyName(row.partidoGanadorHistorico) }}</span></td>
+              <td>
+                {{ row.porcentajeVotosValidos[row.partidoGanadorHistorico] | number:'1.0-2' }}%
+                ({{ row.votosPorPartido[row.partidoGanadorHistorico] | number }} votos)
+              </td>
+              <td>
+                @if (runnerUp; as second) {
+                  <span class="winner-cell"><i [style.background]="second.color"></i>{{ second.name }}</span>
+                } @else {
+                  Sin segundo partido
+                }
+              </td>
+              <td>
+                @if (runnerUp; as second) {
+                  {{ second.percentage | number:'1.0-2' }}% ({{ second.votes | number }} votos)
+                } @else {
+                  —
+                }
+              </td>
+              <td>{{ row.latitud | number:'1.0-5' }}, {{ row.longitud | number:'1.0-5' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table></div>
+    </article>
+  }
+</section>

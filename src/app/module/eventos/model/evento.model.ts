@@ -18,3 +18,10 @@ export interface EventoRequest {
   fechaHora: string;
   lugar: string;
 }
+
+export interface EventoEnvioResponse {
+  eventoId: number;
+  lideresSeleccionados: number;
+  enviados: number;
+  lideresFallidos: number[];
+}

@@ -101,12 +101,14 @@
         <button class="nav-link" [class.active]="section === 'dashboard'" (click)="navigate('dashboard')"><span class="nav-icon">▦</span>Resumen</button>
         @if (isAdmin) {
           <button class="nav-link" [class.active]="section === 'cabeceras'" (click)="navigate('cabeceras')"><span class="nav-icon">⌂</span>Cabeceras</button>
+          <button class="nav-link" [class.active]="section === 'cabeceras-historicas'" (click)="navigate('cabeceras-historicas')"><span class="nav-icon">◉</span>Resultados históricos</button>
           <button class="nav-link" [class.active]="section === 'lideres'" (click)="navigate('lideres')"><span class="nav-icon">♧</span>Líderes</button>
           <button class="nav-link" [class.active]="section === 'eventos'" (click)="navigate('eventos')"><span class="nav-icon">◷</span>Eventos</button>
           <button class="nav-link" [class.active]="section === 'auditoria'" (click)="navigate('auditoria')"><span class="nav-icon">◷</span>Auditoría</button>
         }
         @if (isAdmin || isLeader) { <button class="nav-link" [class.active]="section === 'importaciones'" (click)="navigate('importaciones')"><span class="nav-icon">⇧</span>Importaciones</button> }
         <button class="nav-link" [class.active]="section === 'votantes'" (click)="navigate('votantes')"><span class="nav-icon">♧</span>Votantes</button>
+        @if (isAdmin || isLeader) { <button class="nav-link" [class.active]="section === 'ai'" (click)="navigate('ai')"><span class="nav-icon">✦</span>ElectoMap AI</button> }
       </nav>
       <div class="sidebar-bottom">
         <a class="docs-link" href="http://localhost:8080/swagger-ui.html" target="_blank" rel="noopener">Documentación API <span>↗</span></a>
@@ -128,11 +130,16 @@
       <section class="page-content">
         <div class="page-heading">
           <div><p class="eyebrow">PANEL DE CONTROL</p><h1>{{ sectionTitle }}</h1>
-            <p class="muted">@if (section === 'dashboard') { Indicadores y actividad de tu campaña. } @else { Administra la información de tu organización. }</p>
+            <p class="muted">@if (section === 'dashboard') { Indicadores y actividad de tu campaña. } @else if (section === 'ai') { Consulta registros, visualiza gráficos y genera informes. } @else if (section === 'cabeceras-historicas') { Explora el dataset histórico y su línea base por cabecera. } @else { Administra la información de tu organización. }</p>
           </div>
           @if (section === 'cabeceras' && isAdmin) { <button class="button primary" (click)="openCreate('cabecera')"><span>＋</span> Nueva cabecera</button> }
           @if (section === 'lideres' && isAdmin) { <button class="button primary" (click)="openCreate('lider')"><span>＋</span> Nuevo líder</button> }
-          @if (section === 'eventos' && isAdmin) { <button class="button primary" (click)="openCreate('evento')"><span>＋</span> Crear evento</button> }
+          @if (section === 'eventos' && isAdmin) {
+            <div class="page-heading-actions">
+              <button class="button outline" type="button" (click)="openEmailConfiguration()">Configurar correo</button>
+              <button class="button primary" type="button" (click)="openCreate('evento')"><span>＋</span> Crear evento</button>
+            </div>
+          }
           @if (section === 'votantes') { <button class="button primary" (click)="openCreate('votante')"><span>＋</span> Registrar votante</button> }
         </div>
 
@@ -290,10 +297,24 @@
 
         @if (section === 'eventos' && isAdmin) {
           <div class="toolbar"><div class="toolbar-copy"><strong>{{ totalElements }} eventos</strong><span>Actividades programadas por tu organización</span></div><label class="page-size">Filas <select [ngModel]="size" (ngModelChange)="changeSize($event)"><option [ngValue]="10">10</option><option [ngValue]="25">25</option><option [ngValue]="50">50</option></select></label></div>
-          <div class="panel table-panel"><div class="table-scroll"><table><thead><tr><th>Evento</th><th>Tipo</th><th>Fecha y hora</th><th>Lugar</th><th>Descripción</th></tr></thead><tbody>
-            @for (row of eventos; track row.id) { <tr><td><strong>{{ row.titulo }}</strong></td><td><span class="event-chip">{{ row.tipo }}</span></td><td class="nowrap">{{ row.fechaHora | date:'medium' }}</td><td>{{ row.lugar }}</td><td class="description-cell">{{ row.descripcion || '—' }}</td></tr> }
-            @empty { <tr><td colspan="5" class="empty-cell">Todavía no hay eventos. Crea el primero para programar una actividad.</td></tr> }
+          <div class="panel table-panel"><div class="table-scroll"><table><thead><tr><th>Evento</th><th>Tipo</th><th>Fecha y hora</th><th>Lugar</th><th>Descripción</th><th>Acciones</th></tr></thead><tbody>
+            @for (row of eventos; track row.id) { <tr><td><strong>{{ row.titulo }}</strong></td><td><span class="event-chip">{{ row.tipo }}</span></td><td class="nowrap">{{ row.fechaHora | date:'medium' }}</td><td>{{ row.lugar }}</td><td class="description-cell">{{ row.descripcion || '—' }}</td><td><div class="row-actions event-row-actions"><button class="button outline" type="button" (click)="openEventSend(row)">Enviar</button><button class="action-icon" type="button" (click)="openEdit('evento', row)" title="Editar evento" aria-label="Editar evento">✎</button><button class="action-icon danger" type="button" (click)="deleteEvent(row)" title="Eliminar evento" aria-label="Eliminar evento">×</button></div></td></tr> }
+            @empty { <tr><td colspan="6" class="empty-cell">Todavía no hay eventos. Crea el primero para programar una actividad.</td></tr> }
           </tbody></table></div><ng-container *ngTemplateOutlet="pagination"></ng-container></div>
+        }
+        @if (section === 'ai' && (isAdmin || isLeader)) {
+          @defer (on immediate) {
+            <app-electomap-ai></app-electomap-ai>
+          } @placeholder {
+            <div class="loading"><span class="spinner"></span> Abriendo ElectoMap AI…</div>
+          }
+        }
+        @if (section === 'cabeceras-historicas' && isAdmin) {
+          @defer (on immediate) {
+            <app-cabeceras-dataset-view></app-cabeceras-dataset-view>
+          } @placeholder {
+            <div class="loading"><span class="spinner"></span> Abriendo resultados históricos…</div>
+          }
         }
       </section>
     </main>
@@ -309,7 +330,7 @@
         </section>
       </div>
     }
-    <app-chat-widget></app-chat-widget>
+    @if (section !== 'ai') { <app-chat-widget></app-chat-widget> }
   </div>
 }
 
@@ -374,6 +395,77 @@
         }
         <div class="modal-actions"><button type="button" class="button outline" (click)="closeModal()" [disabled]="modalSaving">Cancelar</button><button type="submit" class="button primary" [disabled]="modalSaving">{{ modalSaving ? 'Procesando…' : (editingId ? 'Guardar cambios' : modal === 'evento' ? 'Crear evento' : 'Crear registro') }}</button></div>
       </form>
+    </section>
+  </div>
+}
+
+@if (emailConfigurationOpen) {
+  <div class="modal-backdrop" (click)="closeEmailConfiguration()">
+    <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="email-config-title" (click)="$event.stopPropagation()">
+      <header class="modal-header">
+        <div><p class="eyebrow">INVITACIONES A EVENTOS</p><h2 id="email-config-title">Configuración de correo</h2></div>
+        <button class="icon-button close-button" type="button" (click)="closeEmailConfiguration()" aria-label="Cerrar">×</button>
+      </header>
+      @if (emailConfigurationLoading) {
+        <div class="loading" role="status">Consultando la configuración…</div>
+      } @else {
+        @if (emailConfigurationError) {
+          <div class="alert error" role="alert">{{ emailConfigurationError }}</div>
+          @if (!emailConfiguration) { <button class="button outline" type="button" (click)="openEmailConfiguration()">Reintentar</button> }
+        }
+        @if (emailConfiguration; as config) {
+          <div class="email-config-summary">
+            <p><strong>Estado:</strong> {{ config.configurado ? 'Configurado' : 'Pendiente de configuración' }}</p>
+            <p><strong>Correo de origen:</strong> {{ config.correoOrigen || 'Agrega un correo a tu perfil de administrador' }}</p>
+            @if (config.configurado) {
+              <p><strong>Servidor:</strong> {{ config.smtpHost }}:{{ config.smtpPuerto }} · TLS {{ config.startTls ? 'activo' : 'inactivo' }}</p>
+            }
+          </div>
+          <form (ngSubmit)="saveEmailConfiguration()">
+            @if (!config.correoOrigen) {
+              <p class="alert error" role="note">Registra primero el correo del administrador en tu perfil.</p>
+            }
+            <label>Clave de aplicación de Gmail
+              <input name="emailApplicationKey" type="password" [(ngModel)]="emailApplicationKey" required maxlength="500" autocomplete="new-password" placeholder="Ingresa la clave de aplicación">
+            </label>
+            <p class="muted">La clave se guarda en el servidor y nunca se vuelve a mostrar. No uses la contraseña normal de tu cuenta.</p>
+            <div class="modal-actions">
+              <button class="button outline" type="button" (click)="closeEmailConfiguration()" [disabled]="emailConfigurationSaving">Cancelar</button>
+              <button class="button primary" type="submit" [disabled]="emailConfigurationSaving || !config.correoOrigen">{{ emailConfigurationSaving ? 'Guardando…' : config.configurado ? 'Actualizar clave' : 'Guardar configuración' }}</button>
+            </div>
+          </form>
+        }
+      }
+    </section>
+  </div>
+}
+
+@if (eventSendTarget; as event) {
+  <div class="modal-backdrop" (click)="closeEventSend()">
+    <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="event-send-title" (click)="$event.stopPropagation()">
+      <header class="modal-header">
+        <div><p class="eyebrow">INVITACIÓN POR CORREO</p><h2 id="event-send-title">{{ event.titulo }}</h2></div>
+        <button class="icon-button close-button" type="button" (click)="closeEventSend()" aria-label="Cerrar">×</button>
+      </header>
+      <p class="muted">Selecciona líderes activos con correo registrado. Se enviará una invitación individual a cada líder.</p>
+      <label class="event-recipient select-all-recipient">
+        <input type="checkbox" [checked]="eventEligibleLeaders.length > 0 && selectedEventLeaderIds.length === eventEligibleLeaders.length" [disabled]="!eventEligibleLeaders.length" (change)="selectAllEventLeaders($event)">
+        <strong>Seleccionar todos los elegibles ({{ eventEligibleLeaders.length }})</strong>
+      </label>
+      <div class="event-recipient-list">
+        @for (leader of eventRecipients; track leader.id) {
+          <label class="event-recipient" [class.event-recipient-disabled]="leader.estado !== 'ACTIVO' || !leader.email">
+            <input type="checkbox" [checked]="selectedEventLeaderIds.includes(leader.id)" [disabled]="leader.estado !== 'ACTIVO' || !leader.email" (change)="toggleEventLeader(leader.id, $event)">
+            <span><strong>{{ leader.nombres }} {{ leader.apellidos }}</strong><small>{{ leader.email || 'Sin correo registrado' }} · {{ leader.estado }}</small></span>
+          </label>
+        } @empty {
+          <p class="empty-cell">No hay líderes en la organización.</p>
+        }
+      </div>
+      <div class="modal-actions">
+        <button class="button outline" type="button" (click)="closeEventSend()" [disabled]="eventSending">Cancelar</button>
+        <button class="button primary" type="button" (click)="sendEventInvitations()" [disabled]="eventSending || !selectedEventLeaderIds.length">{{ eventSending ? 'Enviando…' : 'Enviar a ' + selectedEventLeaderIds.length + ' líder(es)' }}</button>
+      </div>
     </section>
   </div>
 }

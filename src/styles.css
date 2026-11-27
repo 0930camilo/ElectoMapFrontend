@@ -158,3 +158,21 @@ input::placeholder,textarea::placeholder{color:#b1b4c0}input:focus,select:focus,
 @media(max-width:450px){.brand{margin-right:10px}.brand-mark.small{width:33px;height:33px}.nav-link{padding:7px}.filters-grid{grid-template-columns:1fr 1fr}.metric-card>strong{font-size:22px}.metric-card{min-height:126px}.page-heading h1{font-size:20px}.page-heading .muted{font-size:10px}.form-grid{grid-template-columns:1fr}.form-grid .span-2{grid-column:span 1}.modal-backdrop{padding:12px}.modal-card{max-height:calc(100vh - 24px)}.result-metrics{gap:15px}.result-metrics strong{font-size:17px}.lookup input{width:130px}.ocr-controls{align-items:stretch;flex-direction:column}.ocr-controls>.button{width:100%}.ocr-detected-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.processing-indicator{top:62px;right:12px;min-width:0;padding:10px 12px}.processing-indicator small{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.processing-indicator,.processing-spinner,.processing-progress{animation:none}.processing-progress{left:0;width:100%;opacity:.65}}
+.page-heading-actions{display:flex;align-items:center;gap:9px}
+.event-row-actions{align-items:center;gap:5px}
+.event-row-actions .button{padding:7px 10px;font-size:10px}
+.event-recipient-list{display:grid;max-height:340px;overflow:auto;margin-top:12px;border:1px solid var(--line);border-radius:9px}
+.event-recipient{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+.event-recipient:last-child{border-bottom:0}
+.event-recipient input{width:15px;height:15px;flex:none;margin:0;accent-color:var(--purple)}
+.event-recipient span{display:grid;gap:3px;min-width:0}
+.event-recipient strong{color:#454a5f;font-size:11px}
+.event-recipient small{color:#9297a9;font-size:9px}
+.event-recipient-disabled{cursor:not-allowed;opacity:.58}
+.select-all-recipient{margin-top:0;border:1px solid #e8e6fb;border-radius:8px;background:#faf9ff}
+.email-config-summary{display:grid;gap:5px;margin-bottom:16px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:#fafafd}
+.email-config-summary p{margin:0;color:#6f7487;font-size:10px;overflow-wrap:anywhere}
+.email-config-summary strong{color:#454a5f}
+.modal-card>form>.muted{margin:8px 0;color:#9297a9;font-size:10px}
+.page-heading-actions .button{flex:none}
+@media(max-width:760px){.page-heading-actions{align-items:flex-end;flex-direction:column;gap:6px}.event-row-actions{flex-wrap:wrap}}

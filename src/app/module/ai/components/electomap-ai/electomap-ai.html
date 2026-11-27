@@ -1,0 +1,133 @@
+<div class="ai-workspace">
+  <aside class="conversation-sidebar" aria-label="Historial de conversaciones">
+    <div class="history-heading">
+      <div><span class="ai-symbol">✦</span><strong>ElectoMap AI</strong></div>
+      <button class="button primary new-chat" type="button" (click)="newConversation()" [disabled]="chatLoading || conversationLoading">
+        <span aria-hidden="true">＋</span> Nueva conversación
+      </button>
+    </div>
+    @if (historyError) { <p class="inline-error" role="alert">{{ historyError }}</p> }
+    @if (conversationLoading && !conversations.length) {
+      <div class="history-state"><span class="spinner"></span> Cargando conversaciones…</div>
+    } @else if (conversations.length) {
+      <div class="conversation-list">
+        @for (conversation of conversations; track conversation.id) {
+          <div class="conversation-item" [class.selected]="activeConversationId === conversation.id">
+            <button type="button" class="conversation-select" (click)="selectConversation(conversation)" [disabled]="chatLoading">
+              <span class="conversation-icon" aria-hidden="true">◷</span>
+              <span class="conversation-title">{{ conversation.title || 'Nueva conversación' }}</span>
+            </button>
+            <button type="button" class="delete-conversation" (click)="deleteConversation(conversation, $event)"
+              [attr.aria-label]="'Eliminar conversación ' + conversation.title" title="Eliminar conversación">×</button>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="history-state">Aún no tienes conversaciones guardadas.</div>
+    }
+    <div class="scope-note">
+      <strong>Alcance de los datos</strong>
+      <p>La información corresponde a registros vigentes en ElectoMap dentro de tu ámbito autorizado. No representa población, censo electoral oficial ni resultados electorales.</p>
+      <p>No hay datos de sexo/género ni consulta de documentos RAG disponible.</p>
+    </div>
+  </aside>
+
+  <div class="ai-main">
+    <section class="chat-panel" aria-label="Asistente ElectoMap AI">
+      <header class="assistant-header">
+        <div class="assistant-avatar" aria-hidden="true">✦</div>
+        <div><h2>Asistente de campaña</h2><p>Consultas sobre registros vigentes de ElectoMap</p></div>
+        <span class="secure-label">Solo lectura</span>
+      </header>
+
+      <div class="message-list" aria-live="polite">
+        @if (!messages.length && !conversationLoading) {
+          <div class="chat-empty">
+            <span class="empty-sparkle" aria-hidden="true">✦</span>
+            <h3>¿Qué quieres consultar?</h3>
+            <p>Pregunta por registros municipales, puestos o mesas dentro del ámbito de tu cuenta.</p>
+            <button type="button" class="suggestion" (click)="question = '¿Cuántos votantes hay registrados en mi municipio?'">
+              ¿Cuántos votantes hay registrados en mi municipio?
+            </button>
+            <button type="button" class="suggestion" (click)="question = '¿Qué información está disponible en ElectoMap?'">
+              ¿Qué información está disponible en ElectoMap?
+            </button>
+          </div>
+        }
+        @if (conversationLoading && messages.length) {
+          <div class="loading-messages"><span class="spinner"></span> Cargando mensajes…</div>
+        }
+        @for (message of messages; track $index) {
+          <article class="message" [class.user-message]="isUserMessage(message)">
+            <span class="message-avatar" aria-hidden="true">{{ isUserMessage(message) ? 'Tú' : '✦' }}</span>
+            <div class="message-body">
+              <strong>{{ isUserMessage(message) ? 'Tú' : 'ElectoMap AI' }}</strong>
+              <p>{{ message.content }}</p>
+            </div>
+          </article>
+        }
+        @if (chatLoading) {
+          <div class="assistant-typing" role="status"><span class="typing-dots"><i></i><i></i><i></i></span> ElectoMap AI está consultando…</div>
+        }
+      </div>
+
+      @if (chatError) { <div class="inline-error chat-error" role="alert">{{ chatError }}</div> }
+      <form class="question-form" (ngSubmit)="sendQuestion()">
+        <textarea name="question" [(ngModel)]="question" rows="2" maxlength="1000"
+          placeholder="Escribe tu pregunta…" aria-label="Escribe tu pregunta"
+          (keydown.enter)="sendOnEnter($event)" [disabled]="chatLoading"></textarea>
+        <div class="composer-footer">
+          <small>Enter para enviar · Shift + Enter para nueva línea</small>
+          <button type="submit" class="button primary send-button" [disabled]="chatLoading || !question.trim()">
+            {{ chatLoading ? 'Consultando…' : 'Enviar ↑' }}
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <section class="tools-section" aria-label="Herramientas de consulta">
+      <article class="tool-card chart-tool">
+        <div class="tool-heading"><span class="tool-icon">▥</span><div><h3>Gráficos municipales</h3><p>Consulta o compara registros por municipio.</p></div></div>
+        <form class="tool-form" (ngSubmit)="loadMunicipalityChart()">
+          <label for="ai-municipality-chart">Municipio</label>
+          <div class="input-action"><input id="ai-municipality-chart" name="municipality" [(ngModel)]="municipality" maxlength="100" placeholder="Ej. Centro"><button class="button outline" type="submit" [disabled]="chartLoading || !municipality.trim()">Consultar</button></div>
+        </form>
+        <form class="tool-form compare-form" (ngSubmit)="compareMunicipalities()">
+          <label for="ai-municipality-compare">Comparar municipios <small>(2–10, separados por comas)</small></label>
+          <div class="input-action"><input id="ai-municipality-compare" name="comparison" [(ngModel)]="comparisonInput" placeholder="Centro, Riomar"><button class="button outline" type="submit" [disabled]="chartLoading || !comparisonInput.trim()">Comparar</button></div>
+        </form>
+        @if (chartLoading) { <div class="tool-state"><span class="spinner"></span> Preparando gráfico…</div> }
+        @if (chartError) { <p class="inline-error" role="status">{{ chartError }}</p> }
+        <div class="chart-result">
+          @if (chartData) {
+            <h4>{{ chartData.title }}</h4>
+            <small>Registros vigentes de ElectoMap; no corresponden a población ni a resultados electorales.</small>
+          } @else if (!chartLoading && !chartError) {
+            <div class="chart-empty">El gráfico aparecerá aquí cuando consultes los datos.</div>
+          }
+          <div class="chart-canvas" [class.chart-canvas-empty]="!chartData">
+            <canvas #chartCanvas [attr.aria-label]="chartData?.title || 'Gráfico de registros municipales'" role="img"></canvas>
+          </div>
+        </div>
+      </article>
+
+      <article class="tool-card report-tool">
+        <div class="tool-heading"><span class="tool-icon report-icon">⇩</span><div><h3>Informes PDF</h3><p>Genera un informe para un municipio.</p></div></div>
+        <form class="tool-form" (ngSubmit)="createReport()">
+          <label for="ai-report-municipality">Municipio</label>
+          <div class="input-action"><input id="ai-report-municipality" name="reportMunicipality" [(ngModel)]="reportMunicipality" maxlength="100" placeholder="Ej. Centro"><button class="button primary" type="submit" [disabled]="reportLoading || !reportMunicipality.trim()">{{ reportLoading ? 'Generando…' : 'Generar informe' }}</button></div>
+        </form>
+        @if (reportError) { <p class="inline-error" role="alert">{{ reportError }}</p> }
+        @if (generatedReport) {
+          <div class="report-ready">
+            <span class="report-file" aria-hidden="true">PDF</span>
+            <div><strong>{{ generatedReport.title }}</strong><small>Informe listo para descargar</small></div>
+            <button class="button outline" type="button" (click)="downloadReport()" [disabled]="downloadLoading">{{ downloadLoading ? 'Descargando…' : 'Descargar' }}</button>
+          </div>
+        } @else {
+          <div class="report-empty">El informe generado estará disponible para descargar aquí.</div>
+        }
+      </article>
+    </section>
+  </div>
+</div>
