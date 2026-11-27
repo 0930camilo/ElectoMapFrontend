@@ -108,7 +108,6 @@
         }
         @if (isAdmin || isLeader) { <button class="nav-link" [class.active]="section === 'importaciones'" (click)="navigate('importaciones')"><span class="nav-icon">⇧</span>Importaciones</button> }
         <button class="nav-link" [class.active]="section === 'votantes'" (click)="navigate('votantes')"><span class="nav-icon">♧</span>Votantes</button>
-        @if (isAdmin || isLeader) { <button class="nav-link" [class.active]="section === 'ai'" (click)="navigate('ai')"><span class="nav-icon">✦</span>ElectoMap AI</button> }
       </nav>
       <div class="sidebar-bottom">
         <a class="docs-link" href="http://localhost:8080/swagger-ui.html" target="_blank" rel="noopener">Documentación API <span>↗</span></a>
@@ -130,7 +129,7 @@
       <section class="page-content">
         <div class="page-heading">
           <div><p class="eyebrow">PANEL DE CONTROL</p><h1>{{ sectionTitle }}</h1>
-            <p class="muted">@if (section === 'dashboard') { Indicadores y actividad de tu campaña. } @else if (section === 'ai') { Consulta registros, visualiza gráficos y genera informes. } @else if (section === 'cabeceras-historicas') { Explora el dataset histórico y su línea base por cabecera. } @else { Administra la información de tu organización. }</p>
+            <p class="muted">@if (section === 'dashboard') { Indicadores y actividad de tu campaña. } @else if (section === 'cabeceras-historicas') { Explora el dataset histórico y su línea base por cabecera. } @else { Administra la información de tu organización. }</p>
           </div>
           @if (section === 'cabeceras' && isAdmin) { <button class="button primary" (click)="openCreate('cabecera')"><span>＋</span> Nueva cabecera</button> }
           @if (section === 'lideres' && isAdmin) { <button class="button primary" (click)="openCreate('lider')"><span>＋</span> Nuevo líder</button> }
@@ -302,13 +301,6 @@
             @empty { <tr><td colspan="6" class="empty-cell">Todavía no hay eventos. Crea el primero para programar una actividad.</td></tr> }
           </tbody></table></div><ng-container *ngTemplateOutlet="pagination"></ng-container></div>
         }
-        @if (section === 'ai' && (isAdmin || isLeader)) {
-          @defer (on immediate) {
-            <app-electomap-ai></app-electomap-ai>
-          } @placeholder {
-            <div class="loading"><span class="spinner"></span> Abriendo ElectoMap AI…</div>
-          }
-        }
         @if (section === 'cabeceras-historicas' && isAdmin) {
           @defer (on immediate) {
             <app-cabeceras-dataset-view></app-cabeceras-dataset-view>
@@ -330,7 +322,7 @@
         </section>
       </div>
     }
-    @if (section !== 'ai') { <app-chat-widget></app-chat-widget> }
+    <app-chat-widget></app-chat-widget>
   </div>
 }
 

@@ -25,15 +25,14 @@ import { EventoService } from './module/eventos/services/evento.service';
 import { ConfiguracionCorreo } from './module/eventos/model/configuracion-correo.model';
 import { ConfiguracionCorreoService } from './module/eventos/services/configuracion-correo.service';
 import { ChatWidgetComponent } from './shared/components/chat-widget/chat-widget';
-import { ElectoMapAiComponent } from './module/ai/components/electomap-ai/electomap-ai';
 import { CabecerasDatasetViewComponent } from './module/cabeceras/components/cabeceras-dataset-view/cabeceras-dataset-view';
 
-type Section = 'dashboard' | 'cabeceras' | 'lideres' | 'votantes' | 'importaciones' | 'eventos' | 'auditoria' | 'ai' | 'cabeceras-historicas';
+type Section = 'dashboard' | 'cabeceras' | 'lideres' | 'votantes' | 'importaciones' | 'eventos' | 'auditoria' | 'cabeceras-historicas';
 type Entity = 'cabecera' | 'lider' | 'votante' | 'evento';
 
 @Component({
   selector: 'app-root',
-  imports: [CommonModule, FormsModule, CabecerasMapComponent, ChatWidgetComponent, ElectoMapAiComponent, CabecerasDatasetViewComponent],
+  imports: [CommonModule, FormsModule, CabecerasMapComponent, ChatWidgetComponent, CabecerasDatasetViewComponent],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
@@ -227,7 +226,6 @@ export class App {
       dashboard: 'Resumen general', cabeceras: 'Cabeceras',
       lideres: this.isLeader ? 'Mi perfil' : 'Líderes', votantes: 'Votantes',
       importaciones: 'Importar votantes', eventos: 'Eventos', auditoria: 'Auditoría',
-      ai: 'ElectoMap AI',
       'cabeceras-historicas': 'Resultados históricos',
     } satisfies Record<Section, string>)[this.section];
   }
@@ -426,7 +424,6 @@ export class App {
             this.leaderOptions = await this.loadAllLideres();
           }
           break;
-        case 'ai': break;
         case 'cabeceras-historicas': break;
       }
     });
@@ -1092,7 +1089,7 @@ export class App {
     };
   }
   private allowed(section: Section): boolean {
-    return this.isAdmin || (this.isLeader && ['dashboard', 'lideres', 'votantes', 'importaciones', 'ai'].includes(section));
+    return this.isAdmin || (this.isLeader && ['dashboard', 'lideres', 'votantes', 'importaciones'].includes(section));
   }
   private clearMessage(): void { this.error = ''; this.notice = ''; }
   private async run(operation: () => Promise<void>, errorContext: 'login' | 'default' = 'default'): Promise<void> {
