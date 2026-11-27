@@ -31,6 +31,19 @@ interface LocationResult {
 let googleLibrariesPromise: Promise<void> | null = null;
 let configuredGoogleMapsKey: string | null = null;
 
+function isLeafletLibrary(value: unknown): value is typeof import('leaflet') {
+  return typeof value === 'object'
+    && value !== null
+    && 'map' in value
+    && typeof value.map === 'function';
+}
+
+function defaultExportOf(value: unknown): unknown {
+  return typeof value === 'object' && value !== null && 'default' in value
+    ? value.default
+    : undefined;
+}
+
 @Component({
   selector: 'app-cabeceras-map',
   imports: [FormsModule],
@@ -372,7 +385,15 @@ export class CabecerasMapComponent implements AfterViewInit, OnChanges, OnDestro
   }
 
   private async initializeLeafletMap(): Promise<void> {
-    const leaflet = await import('leaflet');
+    const leafletModule: unknown = await import('leaflet');
+    const defaultExport = defaultExportOf(leafletModule);
+    const leaflet = isLeafletLibrary(leafletModule)
+      ? leafletModule
+      : isLeafletLibrary(defaultExport)
+        ? defaultExport
+        : null;
+    if (!leaflet) throw new Error('Leaflet no expone la función map en este despliegue.');
+
     this.leaflet = leaflet;
     const initialCoordinates = this.initialCoordinates();
     this.map = leaflet.map(this.mapElement.nativeElement, {
