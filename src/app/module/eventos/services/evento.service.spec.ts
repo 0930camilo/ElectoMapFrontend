@@ -28,6 +28,14 @@ describe('EventoService', () => {
     request.flush({ success: true, data: {} });
   });
 
+  it('sends selected leader ids to the event SMS endpoint', () => {
+    service.sendSmsToLeaders(12, [3, 8]).subscribe();
+    const request = http.expectOne(`${baseUrl}/api/eventos/12/enviar-sms`);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ liderIds: [3, 8] });
+    request.flush({ success: true, data: {} });
+  });
+
   it('updates and deletes events by id', () => {
     const eventRequest = {
       titulo: 'Reunión',

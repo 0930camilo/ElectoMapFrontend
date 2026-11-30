@@ -436,19 +436,29 @@
   <div class="modal-backdrop" (click)="closeEventSend()">
     <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="event-send-title" (click)="$event.stopPropagation()">
       <header class="modal-header">
-        <div><p class="eyebrow">INVITACIÓN POR CORREO</p><h2 id="event-send-title">{{ event.titulo }}</h2></div>
+        <div><p class="eyebrow">INVITACIÓN POR {{ eventDeliveryMethods.includes('email') && eventDeliveryMethods.includes('sms') ? 'CORREO Y SMS' : eventDeliveryMethods.includes('sms') ? 'SMS' : 'CORREO' }}</p><h2 id="event-send-title">{{ event.titulo }}</h2></div>
         <button class="icon-button close-button" type="button" (click)="closeEventSend()" aria-label="Cerrar">×</button>
       </header>
-      <p class="muted">Selecciona líderes activos con correo registrado. Se enviará una invitación individual a cada líder.</p>
+      <p class="muted">Elige uno o ambos métodos y selecciona líderes activos con los datos de contacto requeridos.</p>
+      <div class="event-delivery-methods" aria-label="Métodos de envío">
+        <label class="event-recipient">
+          <input type="checkbox" [checked]="eventDeliveryMethods.includes('email')" (change)="toggleEventDeliveryMethod('email', $event)">
+          <span><strong>Correo electrónico</strong><small>Requiere que el líder tenga correo registrado.</small></span>
+        </label>
+        <label class="event-recipient">
+          <input type="checkbox" [checked]="eventDeliveryMethods.includes('sms')" (change)="toggleEventDeliveryMethod('sms', $event)">
+          <span><strong>SMS</strong><small>Requiere que el líder tenga teléfono registrado.</small></span>
+        </label>
+      </div>
       <label class="event-recipient select-all-recipient">
         <input type="checkbox" [checked]="eventEligibleLeaders.length > 0 && selectedEventLeaderIds.length === eventEligibleLeaders.length" [disabled]="!eventEligibleLeaders.length" (change)="selectAllEventLeaders($event)">
-        <strong>Seleccionar todos los elegibles ({{ eventEligibleLeaders.length }})</strong>
+        <strong>Seleccionar todos los elegibles para {{ eventDeliveryLabel }} ({{ eventEligibleLeaders.length }})</strong>
       </label>
       <div class="event-recipient-list">
         @for (leader of eventRecipients; track leader.id) {
-          <label class="event-recipient" [class.event-recipient-disabled]="leader.estado !== 'ACTIVO' || !leader.email">
-            <input type="checkbox" [checked]="selectedEventLeaderIds.includes(leader.id)" [disabled]="leader.estado !== 'ACTIVO' || !leader.email" (change)="toggleEventLeader(leader.id, $event)">
-            <span><strong>{{ leader.nombres }} {{ leader.apellidos }}</strong><small>{{ leader.email || 'Sin correo registrado' }} · {{ leader.estado }}</small></span>
+          <label class="event-recipient" [class.event-recipient-disabled]="!isEventLeaderEligible(leader)">
+            <input type="checkbox" [checked]="selectedEventLeaderIds.includes(leader.id)" [disabled]="!isEventLeaderEligible(leader)" (change)="toggleEventLeader(leader.id, $event)">
+            <span><strong>{{ leader.nombres }} {{ leader.apellidos }}</strong><small>Correo: {{ leader.email || 'Sin correo' }} · Teléfono: {{ leader.telefono || 'Sin teléfono' }} · {{ leader.estado }}</small></span>
           </label>
         } @empty {
           <p class="empty-cell">No hay líderes en la organización.</p>
@@ -456,7 +466,7 @@
       </div>
       <div class="modal-actions">
         <button class="button outline" type="button" (click)="closeEventSend()" [disabled]="eventSending">Cancelar</button>
-        <button class="button primary" type="button" (click)="sendEventInvitations()" [disabled]="eventSending || !selectedEventLeaderIds.length">{{ eventSending ? 'Enviando…' : 'Enviar a ' + selectedEventLeaderIds.length + ' líder(es)' }}</button>
+        <button class="button primary" type="button" (click)="sendEventInvitations()" [disabled]="eventSending || !selectedEventLeaderIds.length || !eventDeliveryMethods.length">{{ eventSending ? 'Enviando…' : 'Enviar por ' + eventDeliveryLabel + ' a ' + selectedEventLeaderIds.length + ' líder(es)' }}</button>
       </div>
     </section>
   </div>

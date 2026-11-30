@@ -82,6 +82,7 @@ export class App {
   eventSendTarget: Evento | null = null;
   eventRecipients: Leader[] = [];
   selectedEventLeaderIds: number[] = [];
+  eventDeliveryMethods: ('email' | 'sms')[] = ['email'];
   eventSending = false;
   profileModalOpen = false;
   profileLoading = false;
@@ -182,7 +183,12 @@ export class App {
     return this.leaderOptions.filter(leader => leader.estado === 'ACTIVO');
   }
   get eventEligibleLeaders(): Leader[] {
-    return this.eventRecipients.filter(leader => leader.estado === 'ACTIVO' && !!leader.email?.trim());
+    return this.eventRecipients.filter(leader => this.isEventLeaderEligible(leader));
+  }
+  get eventDeliveryLabel(): string {
+    return this.eventDeliveryMethods
+      .map(method => method === 'email' ? 'correo' : 'SMS')
+      .join(' y ');
   }
   get activeCabeceraOptions(): Cabecera[] {
     return this.cabeceraOptions.filter(cabecera => cabecera.estado === 'ACTIVA');
@@ -821,6 +827,7 @@ export class App {
     this.eventSendTarget = row;
     this.eventRecipients = [];
     this.selectedEventLeaderIds = [];
+    this.eventDeliveryMethods = ['email'];
     await this.run(async () => {
       this.eventRecipients = await this.loadAllLideres();
     });
@@ -831,6 +838,26 @@ export class App {
     this.eventSendTarget = null;
     this.eventRecipients = [];
     this.selectedEventLeaderIds = [];
+    this.eventDeliveryMethods = ['email'];
+  }
+
+  toggleEventDeliveryMethod(method: 'email' | 'sms', event: Event): void {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement)) return;
+    const methods = new Set(this.eventDeliveryMethods);
+    if (target.checked) {
+      methods.add(method);
+    } else {
+      methods.delete(method);
+    }
+    if (!methods.size) {
+      target.checked = true;
+      this.error = 'Selecciona al menos un método de envío.';
+      return;
+    }
+    this.eventDeliveryMethods = [...methods];
+    this.selectedEventLeaderIds = this.selectedEventLeaderIds
+      .filter(id => this.eventEligibleLeaders.some(leader => leader.id === id));
   }
 
   toggleEventLeader(id: number, event: Event): void {
@@ -849,24 +876,48 @@ export class App {
       : [];
   }
 
+  isEventLeaderEligible(leader: Leader): boolean {
+    return leader.estado === 'ACTIVO'
+      && this.eventDeliveryMethods.length > 0
+      && (!this.eventDeliveryMethods.includes('email') || !!leader.email?.trim())
+      && (!this.eventDeliveryMethods.includes('sms') || !!leader.telefono?.trim());
+  }
+
   async sendEventInvitations(): Promise<void> {
     if (!this.eventSendTarget || this.eventSending) return;
     if (!this.selectedEventLeaderIds.length) {
-      this.error = 'Selecciona al menos un líder activo con correo registrado.';
+      this.error = 'Selecciona al menos un líder activo con los datos requeridos para los métodos elegidos.';
+      return;
+    }
+    if (!this.eventDeliveryMethods.length) {
+      this.error = 'Selecciona al menos un método de envío.';
       return;
     }
     this.eventSending = true;
     this.clearMessage();
     try {
-      const result = await firstValueFrom(this.eventoApi.sendToLeaders(
-        this.eventSendTarget.id,
-        this.selectedEventLeaderIds,
-      ));
-      this.notice = this.eventSendSummary(result);
-      this.eventSending = false;
-      this.closeEventSend();
-    } catch (cause) {
-      this.error = this.errorMessage(cause, 'default');
+      const eventId = this.eventSendTarget.id;
+      const leaderIds = [...this.selectedEventLeaderIds];
+      const methods = [...this.eventDeliveryMethods];
+      const results = await Promise.allSettled(methods.map(method => firstValueFrom(
+        method === 'email'
+          ? this.eventoApi.sendToLeaders(eventId, leaderIds)
+          : this.eventoApi.sendSmsToLeaders(eventId, leaderIds),
+      )));
+      const successes: string[] = [];
+      const failures: string[] = [];
+      results.forEach((result, index) => {
+        const method = methods[index];
+        const methodName = method === 'email' ? 'Correo' : 'SMS';
+        if (result.status === 'fulfilled') {
+          successes.push(this.eventSendSummary(methodName, result.value));
+        } else {
+          failures.push(`${methodName}: ${this.errorMessage(result.reason, 'default')}`);
+        }
+      });
+      this.notice = successes.join(' ');
+      this.error = failures.join(' ');
+      if (!failures.length) this.closeEventSend();
     } finally {
       this.eventSending = false;
       this.cdr.markForCheck();
@@ -923,13 +974,13 @@ export class App {
     }
   }
 
-  private eventSendSummary(result: EventoEnvioResponse): string {
+  private eventSendSummary(method: string, result: EventoEnvioResponse): string {
     const failedIds = result.lideresFallidos ?? [];
     const failedNames = failedIds
       .map(id => this.eventRecipients.find(leader => leader.id === id))
       .filter((leader): leader is Leader => !!leader)
       .map(leader => `${leader.nombres} ${leader.apellidos}`);
-    const summary = `Invitaciones enviadas: ${result.enviados} de ${result.lideresSeleccionados}.`;
+    const summary = `${method}: enviados ${result.enviados} de ${result.lideresSeleccionados}.`;
     return failedNames.length
       ? `${summary} No se pudieron enviar a: ${failedNames.join(', ')}.`
       : summary;
