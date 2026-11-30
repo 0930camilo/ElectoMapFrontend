@@ -82,6 +82,7 @@ export class App {
   eventSendTarget: Evento | null = null;
   eventRecipients: Leader[] = [];
   selectedEventLeaderIds: number[] = [];
+  eventRecipientType: 'leaders' | 'voters' = 'leaders';
   eventDeliveryMethods: ('email' | 'sms')[] = ['email'];
   eventSending = false;
   profileModalOpen = false;
@@ -184,6 +185,9 @@ export class App {
   }
   get eventEligibleLeaders(): Leader[] {
     return this.eventRecipients.filter(leader => this.isEventLeaderEligible(leader));
+  }
+  get eventRecipientLabel(): string {
+    return this.eventRecipientType === 'voters' ? 'votantes de los líderes seleccionados' : 'líderes';
   }
   get eventDeliveryLabel(): string {
     return this.eventDeliveryMethods
@@ -827,6 +831,7 @@ export class App {
     this.eventSendTarget = row;
     this.eventRecipients = [];
     this.selectedEventLeaderIds = [];
+    this.eventRecipientType = 'leaders';
     this.eventDeliveryMethods = ['email'];
     await this.run(async () => {
       this.eventRecipients = await this.loadAllLideres();
@@ -838,12 +843,25 @@ export class App {
     this.eventSendTarget = null;
     this.eventRecipients = [];
     this.selectedEventLeaderIds = [];
+    this.eventRecipientType = 'leaders';
     this.eventDeliveryMethods = ['email'];
+  }
+
+  toggleEventRecipientType(type: 'leaders' | 'voters'): void {
+    this.eventRecipientType = type;
+    this.eventDeliveryMethods = type === 'voters' ? ['sms'] : ['email'];
+    this.selectedEventLeaderIds = this.selectedEventLeaderIds
+      .filter(id => this.eventEligibleLeaders.some(leader => leader.id === id));
   }
 
   toggleEventDeliveryMethod(method: 'email' | 'sms', event: Event): void {
     const target = event.target;
     if (!(target instanceof HTMLInputElement)) return;
+    if (this.eventRecipientType === 'voters' && method === 'email') {
+      target.checked = false;
+      this.error = 'El envío a votantes está disponible por SMS.';
+      return;
+    }
     const methods = new Set(this.eventDeliveryMethods);
     if (target.checked) {
       methods.add(method);
@@ -877,9 +895,9 @@ export class App {
   }
 
   isEventLeaderEligible(leader: Leader): boolean {
-    return leader.estado === 'ACTIVO'
-      && this.eventDeliveryMethods.length > 0
-      && (!this.eventDeliveryMethods.includes('email') || !!leader.email?.trim())
+    if (leader.estado !== 'ACTIVO' || !this.eventDeliveryMethods.length) return false;
+    if (this.eventRecipientType === 'voters') return this.eventDeliveryMethods.includes('sms');
+    return (!this.eventDeliveryMethods.includes('email') || !!leader.email?.trim())
       && (!this.eventDeliveryMethods.includes('sms') || !!leader.telefono?.trim());
   }
 
@@ -898,6 +916,14 @@ export class App {
     try {
       const eventId = this.eventSendTarget.id;
       const leaderIds = [...this.selectedEventLeaderIds];
+      if (this.eventRecipientType === 'voters') {
+        const result = await firstValueFrom(this.eventoApi.sendSmsToVoters(eventId, leaderIds));
+        this.notice = this.eventVoterSmsSummary(result);
+        this.eventSending = false;
+        this.closeEventSend();
+        return;
+      }
+
       const methods = [...this.eventDeliveryMethods];
       const results = await Promise.allSettled(methods.map(method => firstValueFrom(
         method === 'email'
@@ -918,6 +944,8 @@ export class App {
       this.notice = successes.join(' ');
       this.error = failures.join(' ');
       if (!failures.length) this.closeEventSend();
+    } catch (cause) {
+      this.error = this.errorMessage(cause, 'default');
     } finally {
       this.eventSending = false;
       this.cdr.markForCheck();
@@ -984,6 +1012,21 @@ export class App {
     return failedNames.length
       ? `${summary} No se pudieron enviar a: ${failedNames.join(', ')}.`
       : summary;
+  }
+
+  private eventVoterSmsSummary(result: unknown): string {
+    if (result && typeof result === 'object' && !Array.isArray(result)) {
+      const entries = Object.entries(result);
+      if (entries.length) {
+        return `Resultado SMS a votantes: ${entries
+          .map(([key, value]) => `${key}: ${Array.isArray(value) ? value.join(', ') : String(value)}`)
+          .join(' · ')}.`;
+      }
+    }
+    if (result !== null && result !== undefined) {
+      return `Resultado SMS a votantes: ${JSON.stringify(result)}.`;
+    }
+    return 'El servidor aceptó el envío SMS a votantes sin devolver un resumen.';
   }
 
   selectFile(event: Event): void {

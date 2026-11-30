@@ -36,6 +36,15 @@ describe('EventoService', () => {
     request.flush({ success: true, data: {} });
   });
 
+  it('sends selected leader ids to the voter SMS endpoint', () => {
+    const response = { votantesEncontrados: 12, omitidos: 3, fallidos: [] };
+    service.sendSmsToVoters(12, [3, 8]).subscribe(result => expect(result).toEqual(response));
+    const request = http.expectOne(`${baseUrl}/api/eventos/12/enviar-sms-votantes`);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ liderIds: [3, 8] });
+    request.flush({ success: true, data: response });
+  });
+
   it('updates and deletes events by id', () => {
     const eventRequest = {
       titulo: 'Reunión',

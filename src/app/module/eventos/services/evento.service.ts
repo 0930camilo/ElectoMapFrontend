@@ -31,4 +31,8 @@ export class EventoService {
   sendSmsToLeaders(id: number, liderIds: number[]): Observable<EventoEnvioResponse> {
     return this.api.request(`/api/eventos/${id}/enviar-sms`, 'POST', { liderIds });
   }
+
+  sendSmsToVoters(id: number, liderIds: number[]): Observable<unknown> {
+    return this.api.request(`/api/eventos/${id}/enviar-sms-votantes`, 'POST', { liderIds });
+  }
 }
