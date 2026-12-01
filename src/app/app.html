@@ -120,7 +120,7 @@
     </main>
   }
 } @else {
-  <div class="app-shell" [class.sidebar-collapsed]="sidebarCollapsed">
+  <div class="app-shell" [class.sidebar-collapsed]="sidebarCollapsed" [class.mobile-menu-open]="mobileMenuOpen">
     @if (loading() && !modalSaving) {
       <div class="processing-indicator" role="status" aria-live="polite" aria-atomic="true">
         <span class="processing-spinner" aria-hidden="true"></span>
@@ -138,8 +138,17 @@
           [attr.aria-expanded]="!sidebarCollapsed" title="Contraer o expandir menú">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7" /></svg>
         </button>
+        <button class="mobile-nav-toggle" type="button" (click)="toggleMobileMenu()"
+          [attr.aria-label]="mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'"
+          [attr.aria-expanded]="mobileMenuOpen" aria-controls="primary-navigation"
+          [title]="mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            @if (mobileMenuOpen) { <path d="m6 6 12 12M18 6 6 18"/> }
+            @else { <path d="M4 6h16M4 12h16M4 18h16"/> }
+          </svg>
+        </button>
       </div>
-      <nav class="primary-nav" aria-label="Navegación principal">
+      <nav class="primary-nav" id="primary-navigation" aria-label="Navegación principal">
         <div class="nav-group">
           <div class="nav-label">INICIO</div>
           <button class="nav-link" [class.active]="section === 'dashboard'" (click)="navigate('dashboard')" title="Resumen">
@@ -194,9 +203,6 @@
     <main class="main-area">
       <header class="topbar">
         <div class="topbar-leading">
-          <button class="mobile-menu-toggle" type="button" (click)="toggleSidebar()" aria-label="Contraer o expandir menú" title="Mostrar u ocultar menú">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-          </button>
           <div class="breadcrumb"><span class="breadcrumb-root">ElectoMap</span><span>/</span><strong>{{ sectionTitle }}</strong></div>
         </div>
         <div class="top-actions">

@@ -78,6 +78,7 @@ export class App {
   resetLoading = false;
   resetError = '';
   sidebarCollapsed = false;
+  mobileMenuOpen = false;
   filtersExpanded = false;
   section: Section = 'dashboard';
   error = '';
@@ -285,6 +286,10 @@ export class App {
     this.sidebarCollapsed = !this.sidebarCollapsed;
   }
 
+  toggleMobileMenu(): void {
+    this.mobileMenuOpen = !this.mobileMenuOpen;
+  }
+
   async createShortcut(): Promise<void> {
     if (!isPlatformBrowser(this.platformId)) return;
 
@@ -474,6 +479,7 @@ export class App {
   async navigate(section: Section): Promise<void> {
     if (!this.allowed(section)) return;
     this.section = section;
+    this.mobileMenuOpen = false;
     this.filtersExpanded = false;
     this.page = 0;
     this.clearMessage();
