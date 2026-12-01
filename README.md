@@ -1,4 +1,4 @@
-# ElectoMap Frontend
+# Civix · Gestión de campaña
 
 Frontend standalone con Angular 20 para la gestión de la campaña.
 

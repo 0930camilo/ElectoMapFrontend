@@ -2,8 +2,8 @@
   @if (resetPasswordMode) {
     <main class="login-screen">
       <section class="login-card">
-        <div class="brand-mark">E</div>
-        <p class="eyebrow">ELECTOMAP · RECUPERACIÓN DE CUENTA</p>
+        <div class="brand-mark">C</div>
+        <p class="eyebrow">CIVIX · RECUPERACIÓN DE CUENTA</p>
         @if (resetSubmitted) {
           <h1>Contraseña actualizada</h1>
           <p class="muted recovery-copy">Ya puedes ingresar con tu nueva contraseña.</p>
@@ -32,8 +32,8 @@
   } @else if (recoveryMode) {
     <main class="login-screen">
       <section class="login-card">
-        <div class="brand-mark">E</div>
-        <p class="eyebrow">ELECTOMAP · RECUPERACIÓN DE CUENTA</p>
+        <div class="brand-mark">C</div>
+        <p class="eyebrow">CIVIX · RECUPERACIÓN DE CUENTA</p>
         @if (recoverySubmitted) {
           <h1>Revisa tu correo</h1>
           <p class="muted recovery-copy">Recibimos una solicitud de recuperación de contraseña. Si existe una cuenta asociada a este correo, sigue las instrucciones incluidas en el mensaje.</p>
@@ -58,8 +58,8 @@
   } @else {
     <main class="login-screen">
       <section class="login-card">
-        <div class="brand-mark">E</div>
-        <p class="eyebrow">ELECTOMAP · GESTIÓN ELECTORAL</p>
+        <div class="brand-mark">C</div>
+        <p class="eyebrow">CIVIX · GESTIÓN ELECTORAL</p>
         <h1>Bienvenido</h1>
         <p class="muted">Ingresa a tu espacio de campaña.</p>
         @if (notice) { <div class="alert success" role="status">{{ notice }}</div> }
@@ -79,7 +79,7 @@
             <span>{{ loading() ? 'Ingresando…' : 'Iniciar sesión' }}</span>
           </button>
         </form>
-        <p class="login-foot">Acceso protegido · API ElectoMap</p>
+        <p class="login-foot">Acceso protegido · Plataforma Civix</p>
       </section>
     </main>
   }
@@ -94,7 +94,7 @@
     }
     <aside class="sidebar">
       <a class="brand" href="#" (click)="$event.preventDefault(); navigate('dashboard')">
-        <span class="brand-mark small">E</span><span><strong>electomap</strong><small>PLATAFORMA DE CAMPAÑA</small></span>
+        <span class="brand-mark small">C</span><span><strong>Civix</strong><small>GESTIÓN DE CAMPAÑA</small></span>
       </a>
       <div class="nav-label">GESTIÓN</div>
       <nav aria-label="Navegación principal">

@@ -22,7 +22,8 @@
               }
             ],
             "styles": [
-              "src/styles.css"
+              "src/styles.css",
+              "src/civix-theme.css"
             ],
             "server": "src/main.server.ts",
             "outputMode": "server",
