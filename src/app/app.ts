@@ -78,6 +78,7 @@ export class App {
   resetLoading = false;
   resetError = '';
   sidebarCollapsed = false;
+  filtersExpanded = false;
   section: Section = 'dashboard';
   error = '';
   notice = '';
@@ -473,9 +474,14 @@ export class App {
   async navigate(section: Section): Promise<void> {
     if (!this.allowed(section)) return;
     this.section = section;
+    this.filtersExpanded = false;
     this.page = 0;
     this.clearMessage();
     await this.loadSection(section);
+  }
+
+  toggleFilters(): void {
+    this.filtersExpanded = !this.filtersExpanded;
   }
 
   async loadSection(section = this.section): Promise<void> {

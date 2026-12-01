@@ -317,6 +317,7 @@ textarea{min-height:92px}
 .filter-title h2{margin:0;font-size:13px}
 .filter-title .muted{margin:3px 0 0;font-size:9px}
 .filter-title .subtle-icon{font-size:16px}
+.mobile-filter-toggle{display:none}
 .filter-panel .filters-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:8px 10px}
 .filter-panel .filters-grid label{min-width:0;font-size:9px}
 .filter-panel .filters-grid input,.filter-panel .filters-grid select{min-height:35px;margin-top:4px;padding:7px 9px;font-size:10px}
@@ -383,6 +384,12 @@ textarea{min-height:92px}
   .login-card{width:min(100%,440px)}
   .filter-panel{grid-template-columns:minmax(0,1fr);gap:0;padding:12px;margin-bottom:10px}
   .filter-title{margin-bottom:8px}
+  .mobile-filter-toggle{display:inline-flex;align-items:center;gap:6px;min-height:31px;padding:0 10px;border:1px solid #e6e4f3;border-radius:8px;background:#fff;color:#5d53ca;font-size:9px;font-weight:700}
+  .mobile-filter-toggle span{font-size:13px;line-height:1;transition:transform .16s ease}
+  .filters-expanded .mobile-filter-toggle span{transform:rotate(180deg)}
+  .filter-panel:not(.filters-expanded) .filters-grid,.filter-panel:not(.filters-expanded) .filter-actions{display:none}
+  .filter-panel:not(.filters-expanded) .filter-title{margin-bottom:0}
+  .filter-panel:not(.filters-expanded) .filter-title .subtle-icon{display:none}
   .filter-panel .filters-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .filter-panel .filter-actions{grid-column:1/-1;justify-content:flex-end;margin-top:9px;padding-top:8px;border-top:1px solid #eeeef4}
   .cabecera-filter-panel .filters-grid,.audit-filter-panel .filters-grid{grid-template-columns:repeat(2,minmax(0,1fr))}

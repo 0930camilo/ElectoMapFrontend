@@ -290,9 +290,13 @@
         }
 
         @if (section === 'cabeceras' && isAdmin) {
-          <div class="filter-panel panel cabecera-filter-panel">
-            <div class="filter-title"><div><h2>Buscar cabeceras</h2><p class="muted">Filtra por nombre de cabecera</p></div><span class="subtle-icon">⌕</span></div>
-            <div class="filters-grid"><label>Nombre<input [(ngModel)]="cabeceraFilters['nombre']" placeholder="Nombre de la cabecera" (keyup.enter)="applyCabeceraFilters()"></label></div>
+          <div class="filter-panel panel cabecera-filter-panel" [class.filters-expanded]="filtersExpanded">
+            <div class="filter-title">
+              <div><h2>Buscar cabeceras</h2><p class="muted">Filtra por nombre de cabecera</p></div>
+              <button class="mobile-filter-toggle" type="button" aria-controls="cabecera-filters" [attr.aria-expanded]="filtersExpanded" (click)="toggleFilters()">Filtros <span aria-hidden="true">⌄</span></button>
+              <span class="subtle-icon">⌕</span>
+            </div>
+            <div class="filters-grid" id="cabecera-filters"><label>Nombre<input [(ngModel)]="cabeceraFilters['nombre']" placeholder="Nombre de la cabecera" (keyup.enter)="applyCabeceraFilters()"></label></div>
             <div class="filter-actions"><button class="button outline" (click)="clearCabeceraFilters()">Limpiar</button><button class="button primary" (click)="applyCabeceraFilters()">Buscar<span class="cabecera-search-label-long"> cabeceras</span><span>⌕</span></button></div>
           </div>
           <app-cabeceras-map [cabeceras]="cabecerasMapa" [lideres]="lideresMapa" [focusedCabeceraId]="focusedCabeceraId" (cabeceraSelected)="focusCabeceraOnMap($event)"></app-cabeceras-map>
@@ -321,9 +325,13 @@
         }
 
         @if (section === 'votantes') {
-          <div class="filter-panel panel voter-filter-panel">
-            <div class="filter-title"><div><h2>Buscar votantes</h2><p class="muted">Filtra por identificación, contacto o estado</p></div><span class="subtle-icon">⌕</span></div>
-            <div class="filters-grid">
+          <div class="filter-panel panel voter-filter-panel" [class.filters-expanded]="filtersExpanded">
+            <div class="filter-title">
+              <div><h2>Buscar votantes</h2><p class="muted">Filtra por identificación, contacto o estado</p></div>
+              <button class="mobile-filter-toggle" type="button" aria-controls="voter-filters" [attr.aria-expanded]="filtersExpanded" (click)="toggleFilters()">Filtros <span aria-hidden="true">⌄</span></button>
+              <span class="subtle-icon">⌕</span>
+            </div>
+            <div class="filters-grid" id="voter-filters">
               <label>Documento<input [(ngModel)]="voterFilters['numeroDocumento']" placeholder="Número de documento"></label>
               <label>Nombres<input [(ngModel)]="voterFilters['nombres']" placeholder="Nombre"></label>
               <label>Apellidos<input [(ngModel)]="voterFilters['apellidos']" placeholder="Apellido"></label>
@@ -385,8 +393,13 @@
         }
 
         @if (section === 'auditoria' && isAdmin) {
-          <div class="filter-panel panel audit-filter-panel"><div class="filter-title"><div><h2>Filtrar actividad</h2><p class="muted">Consulta acciones por entidad</p></div><span class="subtle-icon">◷</span></div>
-            <div class="filters-grid audit-filters"><label>Entidad<input [(ngModel)]="auditFilters['entidad']" placeholder="Ej. VOTANTE"></label><label>ID de entidad<input type="number" [(ngModel)]="auditFilters['entidadId']" placeholder="Identificador"></label></div>
+          <div class="filter-panel panel audit-filter-panel" [class.filters-expanded]="filtersExpanded">
+            <div class="filter-title">
+              <div><h2>Filtrar actividad</h2><p class="muted">Consulta acciones por entidad</p></div>
+              <button class="mobile-filter-toggle" type="button" aria-controls="audit-filters" [attr.aria-expanded]="filtersExpanded" (click)="toggleFilters()">Filtros <span aria-hidden="true">⌄</span></button>
+              <span class="subtle-icon">◷</span>
+            </div>
+            <div class="filters-grid audit-filters" id="audit-filters"><label>Entidad<input [(ngModel)]="auditFilters['entidad']" placeholder="Ej. VOTANTE"></label><label>ID de entidad<input type="number" [(ngModel)]="auditFilters['entidadId']" placeholder="Identificador"></label></div>
             <div class="filter-actions"><button class="button outline" (click)="clearAuditFilters()">Limpiar</button><button class="button primary" (click)="applyAuditFilters()">Buscar actividad</button></div>
           </div>
           <div class="toolbar"><div class="toolbar-copy"><strong>{{ totalElements }} eventos</strong><span>Registro de actividad administrativa</span></div><label class="page-size">Filas <select [ngModel]="size" (ngModelChange)="changeSize($event)"><option [ngValue]="10">10</option><option [ngValue]="25">25</option><option [ngValue]="50">50</option></select></label></div>
