@@ -256,15 +256,15 @@
             }
             <div class="metric-grid">
               @if (isAdmin) {
-                <article class="metric-card"><span class="metric-icon indigo">⌂</span><span class="metric-label">Cabeceras</span><strong>{{ summary.totalCabeceras ?? 0 }}</strong><small>En tu organización</small></article>
-                <article class="metric-card"><span class="metric-icon violet">♧</span><span class="metric-label">Líderes</span><strong>{{ summary.totalLideres ?? 0 }}</strong><small>Equipos activos</small></article>
+                <article class="metric-card"><span class="metric-icon indigo">⌂</span><div class="metric-copy"><span class="metric-label">Cabeceras</span><strong>{{ summary.totalCabeceras ?? 0 }}</strong><small>En tu organización</small></div></article>
+                <article class="metric-card"><span class="metric-icon violet">♧</span><div class="metric-copy"><span class="metric-label">Líderes</span><strong>{{ summary.totalLideres ?? 0 }}</strong><small>Equipos activos</small></div></article>
               }
-              <article class="metric-card"><span class="metric-icon green">♙</span><span class="metric-label">Votantes</span><strong>{{ summary.totalVotantes }}</strong><small>Registros totales</small></article>
-              <article class="metric-card"><span class="metric-icon orange">✚</span><span class="metric-label">Registrados hoy</span><strong>{{ summary.registrosHoy }}</strong><small>Actividad de hoy</small></article>
+              <article class="metric-card"><span class="metric-icon green">♙</span><div class="metric-copy"><span class="metric-label">Votantes</span><strong>{{ summary.totalVotantes }}</strong><small>Registros totales</small></div></article>
+              <article class="metric-card"><span class="metric-icon orange">✚</span><div class="metric-copy"><span class="metric-label">Registrados hoy</span><strong>{{ summary.registrosHoy }}</strong><small>Actividad de hoy</small></div></article>
             </div>
             <div class="metric-grid compact">
-              <article class="metric-card mini"><div><span class="metric-label">Esta semana</span><strong>{{ summary.registrosSemana }}</strong></div><span class="metric-icon blue">↗</span></article>
-              <article class="metric-card mini"><div><span class="metric-label">Este mes</span><strong>{{ summary.registrosMes }}</strong></div><span class="metric-icon teal">▤</span></article>
+              <article class="metric-card mini"><span class="metric-icon blue">↗</span><div class="metric-copy"><span class="metric-label">Esta semana</span><strong>{{ summary.registrosSemana }}</strong></div></article>
+              <article class="metric-card mini"><span class="metric-icon teal">▤</span><div class="metric-copy"><span class="metric-label">Este mes</span><strong>{{ summary.registrosMes }}</strong></div></article>
             </div>
             <div class="dashboard-grid">
               <article class="panel">
