@@ -334,7 +334,7 @@
                 <label>Documento del líder<input [(ngModel)]="voterFilters['liderDocumento']" placeholder="Documento de identidad"></label>
               }
             </div>
-            <div class="filter-actions"><button class="button outline" (click)="clearVoterFilters()">Limpiar</button><button class="button primary" (click)="applyVoterFilters()">Aplicar filtros <span>⌕</span></button></div>
+            <div class="filter-actions"><button class="button outline" (click)="clearVoterFilters()">Limpiar</button><button class="button primary" (click)="applyVoterFilters()">Aplicar<span class="voter-filter-label-long"> filtros</span> <span>⌕</span></button></div>
           </div>
           <div class="toolbar voter-toolbar"><div class="toolbar-copy"><strong>{{ totalElements }} votantes</strong><span>Registros de tu alcance</span></div>
             <div class="inline-tools">

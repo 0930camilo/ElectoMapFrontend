@@ -377,6 +377,11 @@ textarea{min-height:92px}
   .filter-panel .filters-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .filter-panel .filter-actions{grid-column:1/-1;justify-content:flex-end;margin-top:9px;padding-top:8px;border-top:1px solid #eeeef4}
   .cabecera-filter-panel .filters-grid,.audit-filter-panel .filters-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .voter-filter-panel{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:7px}
+  .voter-filter-panel .filters-grid{display:contents}
+  .voter-filter-panel .filter-actions{grid-column:auto;align-self:end;display:flex;gap:4px;margin:0;padding:0;border:0}
+  .voter-filter-panel .filter-actions .button{min-height:32px;padding:0 6px;font-size:8px}
+  .voter-filter-panel .voter-filter-label-long{display:none}
   .cabecera-filter-panel{grid-template-columns:minmax(0,1fr) auto;column-gap:7px}
   .cabecera-filter-panel .filters-grid{grid-column:1;grid-template-columns:minmax(0,1fr);align-self:end}
   .cabecera-filter-panel .filter-actions{grid-column:2;align-self:end;display:flex;gap:5px;margin:0;padding:0;border:0}
