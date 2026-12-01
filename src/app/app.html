@@ -290,7 +290,7 @@
         }
 
         @if (section === 'cabeceras' && isAdmin) {
-          <div class="filter-panel panel">
+          <div class="filter-panel panel cabecera-filter-panel">
             <div class="filter-title"><div><h2>Buscar cabeceras</h2><p class="muted">Filtra por nombre de cabecera</p></div><span class="subtle-icon">⌕</span></div>
             <div class="filters-grid"><label>Nombre<input [(ngModel)]="cabeceraFilters['nombre']" placeholder="Nombre de la cabecera" (keyup.enter)="applyCabeceraFilters()"></label></div>
             <div class="filter-actions"><button class="button outline" (click)="clearCabeceraFilters()">Limpiar</button><button class="button primary" (click)="applyCabeceraFilters()">Buscar cabeceras <span>⌕</span></button></div>
@@ -321,7 +321,7 @@
         }
 
         @if (section === 'votantes') {
-          <div class="filter-panel panel">
+          <div class="filter-panel panel voter-filter-panel">
             <div class="filter-title"><div><h2>Buscar votantes</h2><p class="muted">Filtra por identificación, contacto o estado</p></div><span class="subtle-icon">⌕</span></div>
             <div class="filters-grid">
               <label>Documento<input [(ngModel)]="voterFilters['numeroDocumento']" placeholder="Número de documento"></label>
@@ -385,7 +385,7 @@
         }
 
         @if (section === 'auditoria' && isAdmin) {
-          <div class="filter-panel panel"><div class="filter-title"><div><h2>Filtrar actividad</h2><p class="muted">Consulta acciones por entidad</p></div><span class="subtle-icon">◷</span></div>
+          <div class="filter-panel panel audit-filter-panel"><div class="filter-title"><div><h2>Filtrar actividad</h2><p class="muted">Consulta acciones por entidad</p></div><span class="subtle-icon">◷</span></div>
             <div class="filters-grid audit-filters"><label>Entidad<input [(ngModel)]="auditFilters['entidad']" placeholder="Ej. VOTANTE"></label><label>ID de entidad<input type="number" [(ngModel)]="auditFilters['entidadId']" placeholder="Identificador"></label></div>
             <div class="filter-actions"><button class="button outline" (click)="clearAuditFilters()">Limpiar</button><button class="button primary" (click)="applyAuditFilters()">Buscar actividad</button></div>
           </div>
