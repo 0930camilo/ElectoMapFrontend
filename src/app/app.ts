@@ -68,6 +68,7 @@ export class App {
   resetSubmitted = false;
   resetLoading = false;
   resetError = '';
+  sidebarCollapsed = false;
   section: Section = 'dashboard';
   error = '';
   notice = '';
@@ -222,6 +223,7 @@ export class App {
     this.importLeaderId = selected ? String(selected.id) : '';
   }
   get displayName(): string { return this.auth.user()?.username ?? ''; }
+  get roleLabel(): string { return this.isAdmin ? 'Administrador' : 'Líder'; }
   selectCabeceraPoint(coordinates: [number, number]): void {
     const latitude = Number(coordinates[0].toFixed(6));
     const longitude = Number(coordinates[1].toFixed(6));
@@ -239,6 +241,25 @@ export class App {
       importaciones: 'Importar votantes', eventos: 'Eventos', auditoria: 'Auditoría',
       'cabeceras-historicas': 'Resultados históricos',
     } satisfies Record<Section, string>)[this.section];
+  }
+  get sectionDescription(): string {
+    return ({
+      dashboard: this.isLeader
+        ? 'Consulta la actividad de tu equipo y la ubicación de tu cabecera.'
+        : 'Una vista rápida de la actividad y la estructura de tu campaña.',
+      cabeceras: 'Organiza los equipos por territorio y administra sus ubicaciones.',
+      lideres: this.isLeader
+        ? 'Consulta tu perfil y la información de tu equipo.'
+        : 'Administra los responsables y equipos de cada cabecera.',
+      votantes: 'Consulta, registra y organiza a las personas de tu equipo.',
+      importaciones: 'Carga registros en lote y revisa los resultados antes de guardarlos.',
+      eventos: 'Programa actividades y comunica los detalles a tu equipo.',
+      auditoria: 'Revisa las acciones administrativas registradas en la plataforma.',
+      'cabeceras-historicas': 'Explora resultados históricos y su distribución territorial.',
+    } satisfies Record<Section, string>)[this.section];
+  }
+  toggleSidebar(): void {
+    this.sidebarCollapsed = !this.sidebarCollapsed;
   }
 
   async login(): Promise<void> {
