@@ -9,7 +9,12 @@
         <div class="login-story-steps"><span>01 <b>Territorio</b></span><span>02 <b>Equipos</b></span><span>03 <b>Actividad</b></span></div>
       </aside>
       <section class="login-card">
-        <div class="brand-mark">E</div>
+        <div class="login-shortcut-lockup">
+          <div class="brand-mark">E</div>
+          <button class="shortcut-icon-button" type="button" aria-label="Crear acceso directo de ElectoMap" title="Crear acceso directo" (click)="createShortcut()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>
+          </button>
+        </div>
         <p class="eyebrow">ELECTOMAP · RECUPERACIÓN DE CUENTA</p>
         @if (resetSubmitted) {
           <h1>Contraseña actualizada</h1>
@@ -46,7 +51,12 @@
         <div class="login-story-steps"><span>01 <b>Territorio</b></span><span>02 <b>Equipos</b></span><span>03 <b>Actividad</b></span></div>
       </aside>
       <section class="login-card">
-        <div class="brand-mark">E</div>
+        <div class="login-shortcut-lockup">
+          <div class="brand-mark">E</div>
+          <button class="shortcut-icon-button" type="button" aria-label="Crear acceso directo de ElectoMap" title="Crear acceso directo" (click)="createShortcut()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>
+          </button>
+        </div>
         <p class="eyebrow">ELECTOMAP · RECUPERACIÓN DE CUENTA</p>
         @if (recoverySubmitted) {
           <h1>Revisa tu correo</h1>
@@ -79,7 +89,12 @@
         <div class="login-story-steps"><span>01 <b>Territorio</b></span><span>02 <b>Equipos</b></span><span>03 <b>Actividad</b></span></div>
       </aside>
       <section class="login-card">
-        <div class="brand-mark">E</div>
+        <div class="login-shortcut-lockup">
+          <div class="brand-mark">E</div>
+          <button class="shortcut-icon-button" type="button" aria-label="Crear acceso directo de ElectoMap" title="Crear acceso directo" (click)="createShortcut()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>
+          </button>
+        </div>
         <p class="eyebrow">ELECTOMAP · GESTIÓN ELECTORAL</p>
         <h1>Bienvenido</h1>
         <p class="muted">Ingresa a tu espacio de campaña.</p>
@@ -184,7 +199,13 @@
           </button>
           <div class="breadcrumb"><span class="breadcrumb-root">ElectoMap</span><span>/</span><strong>{{ sectionTitle }}</strong></div>
         </div>
-        <div class="top-actions"><span class="online"><i></i>API conectada</span><span class="topbar-divider"></span><span class="topbar-avatar">{{ displayName.slice(0, 1).toUpperCase() }}</span><span class="topbar-user"><strong>{{ displayName }}</strong><small>{{ roleLabel }}</small></span></div>
+        <div class="top-actions">
+          <button class="button outline shortcut-button" type="button" aria-label="Crear acceso directo de ElectoMap" title="Crear acceso directo" (click)="createShortcut()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5"/></svg>
+            <span>Crear acceso directo</span>
+          </button>
+          <span class="online"><i></i>API conectada</span><span class="topbar-divider"></span><span class="topbar-avatar">{{ displayName.slice(0, 1).toUpperCase() }}</span><span class="topbar-user"><strong>{{ displayName }}</strong><small>{{ roleLabel }}</small></span>
+        </div>
       </header>
 
       <section class="page-content">
@@ -634,6 +655,19 @@
         <div class="modal-actions"><button class="button outline" type="button" (click)="closeProfileEditor()">Cancelar</button><button class="button primary" type="submit" [disabled]="loading()">{{ loading() ? 'Guardando…' : 'Guardar perfil' }}</button></div>
       </form>
       }
+    </section>
+  </div>
+}
+
+@if (shortcutDialogOpen) {
+  <div class="modal-backdrop" (click)="closeShortcutDialog()">
+    <section class="modal-card shortcut-dialog" role="dialog" aria-modal="true" aria-labelledby="shortcut-dialog-title" (click)="$event.stopPropagation()">
+      <header class="modal-header">
+        <div><p class="eyebrow">ELECTOMAP</p><h2 id="shortcut-dialog-title">{{ shortcutDialogTitle }}</h2></div>
+        <button class="icon-button close-button" type="button" (click)="closeShortcutDialog()" aria-label="Cerrar">×</button>
+      </header>
+      <p class="shortcut-dialog-message">{{ shortcutDialogMessage }}</p>
+      <div class="modal-actions"><button class="button primary" type="button" (click)="closeShortcutDialog()">Entendido</button></div>
     </section>
   </div>
 }

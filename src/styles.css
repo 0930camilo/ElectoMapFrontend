@@ -138,7 +138,13 @@ input::placeholder,textarea::placeholder{color:#b1b4c0}input:focus,select:focus,
 .empty-state{padding:55px 20px;text-align:center;background:#fff;border:1px solid var(--line);border-radius:10px;color:#9297a9;font-size:12px}
 .login-screen{min-height:100vh;display:grid;place-items:center;padding:30px;background:radial-gradient(ellipse at 15% 10%,#eceaff 0,transparent 38%),radial-gradient(ellipse at 90% 95%,#e6f5f0 0,transparent 33%),#f7f8fc}
 .login-card{width:min(100%,400px);background:#fff;border:1px solid #ececf2;border-radius:16px;padding:37px 39px;box-shadow:0 18px 55px #30305012}
+.login-shortcut-lockup{display:flex;align-items:center;gap:10px;margin-bottom:22px}
 .login-card .brand-mark{margin-bottom:22px}.login-card .eyebrow{font-size:9px}.login-card h1{font:800 27px Manrope;margin:6px 0;color:#282c40}.login-card>.muted{margin-bottom:24px}
+.login-shortcut-lockup .brand-mark{margin:0}
+.shortcut-icon-button{display:grid;width:50px;height:50px;place-items:center;border:1px solid #e3e1f7;border-radius:15px;background:#f7f6ff;color:#6055d9;transition:background .16s ease,color .16s ease,transform .16s ease}
+.shortcut-icon-button:hover{transform:translateY(-1px);background:#eeecff;color:#5147cb}
+.shortcut-icon-button:focus-visible{outline:3px solid #9b94f0;outline-offset:3px}
+.shortcut-icon-button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .login-card form{display:grid;gap:15px}.login-card form label{font-size:11px;color:#62677a}.login-card form input{padding:12px;font-size:12px}.login-card .password-input{position:relative}.login-card .password-input input{padding-right:72px}.login-card .password-toggle{position:absolute;top:50%;right:10px;transform:translateY(-50%);border:0;background:transparent;color:var(--purple);font-size:10px;font-weight:700;padding:6px}.login-card .password-toggle:focus-visible{outline:2px solid var(--purple);outline-offset:2px;border-radius:4px}.login-card .alert{margin:0}.login-card .button{margin-top:2px}.login-foot{text-align:center;margin:21px 0 0;color:#a0a4b2;font-size:10px}
 .login-card form label small{color:#999dad;font-size:9px;font-weight:400}.recovery-copy{margin:0 0 20px}.text-button{width:fit-content;padding:0;border:0;background:transparent;color:var(--purple);font-size:11px;font-weight:700}.text-button:hover{text-decoration:underline}.forgot-password{justify-self:end;margin-top:-7px}.recovery-back{display:block;margin:18px auto 0}
 .login-card .login-submit{position:relative;display:flex;align-items:center;justify-content:center;gap:9px;overflow:hidden;isolation:isolate;transition:transform .2s ease,background .2s ease,box-shadow .2s ease}.login-card .login-submit::before{position:absolute;z-index:-1;inset:-50% auto -50% -40%;width:30%;background:linear-gradient(90deg,transparent,#ffffff45,transparent);content:"";transform:skewX(-20deg)}.login-card .login-submit:hover:not(:disabled){transform:translateY(-2px);background:linear-gradient(110deg,#5549d3,#776be9);box-shadow:0 8px 20px #6055d940}.login-card .login-submit:hover:not(:disabled)::before{animation:login-button-shine .7s ease-out}.login-card .login-submit:active:not(:disabled){transform:translateY(0) scale(.985);box-shadow:0 2px 6px #6055d922}.login-card .login-submit:focus-visible{outline:3px solid #9b94f0;outline-offset:3px}.login-spinner{width:15px;height:15px;border:2px solid #ffffff66;border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}@keyframes login-button-shine{to{left:125%}}
@@ -237,6 +243,9 @@ input::placeholder,textarea::placeholder{color:#b1b4c0}input:focus,select:focus,
 .topbar-user strong{max-width:180px;overflow:hidden;color:#41445c;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
 .topbar-user small{color:#8f91a2;font-size:9px}
 .online{padding:7px 10px;border:1px solid #e8e7f2;border-radius:20px;background:#fafaff}
+.shortcut-button{display:inline-flex;align-items:center;gap:7px;padding:8px 11px;font-size:10px}
+.shortcut-button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.shortcut-dialog-message{margin:0;color:#777d91;font-size:12px;line-height:1.7}
 .page-content{max-width:1600px;padding:38px clamp(22px,3.2vw,52px) 58px}
 .page-heading{align-items:flex-end;margin-bottom:27px;padding-bottom:21px;border-bottom:1px solid #e8e8f0}
 .page-heading h1{margin:7px 0 6px;font-size:clamp(25px,2.2vw,32px);letter-spacing:-1.1px}
@@ -360,6 +369,8 @@ textarea{min-height:92px}
   .user-card .icon-button{width:29px;height:29px}
   .topbar{padding-right:13px;padding-left:13px}
   .online{padding:6px 8px;font-size:9px}
+  .shortcut-button{width:34px;height:34px;justify-content:center;padding:0}
+  .shortcut-button span{display:none}
   .page-content{padding-right:13px;padding-left:13px}
   .page-heading{gap:10px}
   .page-heading .muted{font-size:10px}

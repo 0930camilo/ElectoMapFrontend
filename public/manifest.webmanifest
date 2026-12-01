@@ -1,0 +1,22 @@
+{
+  "name": "ElectoMap · Gestión de campaña",
+  "short_name": "ElectoMap",
+  "description": "Plataforma de gestión de equipos y votantes para campañas electorales.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f7fb",
+  "theme_color": "#6055d9",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

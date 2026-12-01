@@ -30,6 +30,11 @@ import { CabecerasDatasetViewComponent } from './module/cabeceras/components/cab
 type Section = 'dashboard' | 'cabeceras' | 'lideres' | 'votantes' | 'importaciones' | 'eventos' | 'auditoria' | 'cabeceras-historicas';
 type Entity = 'cabecera' | 'lider' | 'votante' | 'evento';
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt(): Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+}
+
 @Component({
   selector: 'app-root',
   imports: [CommonModule, FormsModule, CabecerasMapComponent, ChatWidgetComponent, CabecerasDatasetViewComponent],
@@ -52,6 +57,10 @@ export class App {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly cdr = inject(ChangeDetectorRef);
   private loadedDashboardFor: number | null = null;
+  private installPrompt: BeforeInstallPromptEvent | null = null;
+  shortcutDialogOpen = false;
+  shortcutDialogTitle = '';
+  shortcutDialogMessage = '';
 
   username = '';
   password = '';
@@ -131,6 +140,19 @@ export class App {
 
   constructor() {
     if (isPlatformBrowser(this.platformId)) {
+      window.addEventListener('beforeinstallprompt', (event: Event) => {
+        event.preventDefault();
+        this.installPrompt = event as BeforeInstallPromptEvent;
+        this.cdr.markForCheck();
+      });
+      window.addEventListener('appinstalled', () => {
+        this.installPrompt = null;
+        this.shortcutDialogTitle = 'ElectoMap instalada';
+        this.shortcutDialogMessage = 'Ya puedes abrir ElectoMap desde el acceso directo de tu dispositivo.';
+        this.shortcutDialogOpen = true;
+        this.cdr.markForCheck();
+      });
+
       const location = new URL(window.location.href);
       const pathHasResetRoute = location.pathname.replace(/\/+$/, '').endsWith('/restablecer-contrasena');
       const token = location.searchParams.get('resetToken')
@@ -260,6 +282,31 @@ export class App {
   }
   toggleSidebar(): void {
     this.sidebarCollapsed = !this.sidebarCollapsed;
+  }
+
+  async createShortcut(): Promise<void> {
+    if (!isPlatformBrowser(this.platformId)) return;
+
+    if (!this.installPrompt) {
+      this.shortcutDialogTitle = 'Crear acceso directo';
+      this.shortcutDialogMessage = 'Abre el menú de tu navegador y selecciona «Instalar ElectoMap» o «Crear acceso directo». En móviles, usa «Añadir a pantalla de inicio» desde el menú Compartir.';
+      this.shortcutDialogOpen = true;
+      return;
+    }
+
+    const prompt = this.installPrompt;
+    this.installPrompt = null;
+    await prompt.prompt();
+    const choice = await prompt.userChoice;
+    if (choice.outcome === 'accepted') {
+      this.shortcutDialogTitle = 'Instalando ElectoMap';
+      this.shortcutDialogMessage = 'ElectoMap se agregó a tu dispositivo y estará disponible desde tu lista de aplicaciones.';
+      this.shortcutDialogOpen = true;
+    }
+  }
+
+  closeShortcutDialog(): void {
+    this.shortcutDialogOpen = false;
   }
 
   async login(): Promise<void> {
