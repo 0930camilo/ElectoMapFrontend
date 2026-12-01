@@ -241,6 +241,11 @@
           </div>
           <div class="toolbar voter-toolbar"><div class="toolbar-copy"><strong>{{ totalElements }} votantes</strong><span>Registros de tu alcance</span></div>
             <div class="inline-tools">
+              @if (isAdmin) {
+                <button class="button outline" type="button" (click)="exportVotersByCabecera()" [disabled]="exportingVoters || loading()" [attr.aria-busy]="exportingVoters">
+                  {{ exportingVoters ? 'Preparando archivo…' : 'Exportar por cabecera XLSX' }}
+                </button>
+              }
               <div class="lookup"><input [(ngModel)]="voterLookupDocument" placeholder="Buscar por documento" aria-label="Documento para búsqueda exacta"><button class="button outline" (click)="lookupVoter()">Consultar</button></div>
               <label class="page-size">Filas <select [ngModel]="size" (ngModelChange)="changeSize($event)"><option [ngValue]="10">10</option><option [ngValue]="25">25</option><option [ngValue]="50">50</option><option [ngValue]="100">100</option></select></label>
             </div>

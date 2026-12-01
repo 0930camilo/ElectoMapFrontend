@@ -116,6 +116,7 @@ export class App {
   importLeaderSearch = '';
   importResult: ImportValidation | null = null;
   selectedVoter: Voter | null = null;
+  exportingVoters = false;
   voterHistory: AssignmentHistory[] | null = null;
   ocrImage: File | null = null;
   ocrResult: OcrCensoResult | null = null;
@@ -787,6 +788,24 @@ export class App {
       this.selectedVoter = row;
       this.voterHistory = await firstValueFrom(this.votanteApi.getAssignmentHistory(row.id));
     });
+  }
+
+  async exportVotersByCabecera(): Promise<void> {
+    if (!this.isAdmin || this.exportingVoters || !isPlatformBrowser(this.platformId)) return;
+    this.exportingVoters = true;
+    await this.run(async () => {
+      const blob = await firstValueFrom(this.votanteApi.exportByCabecera());
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = 'votantes_por_cabecera.xlsx';
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+      this.notice = 'El archivo de votantes por cabecera se descargó correctamente.';
+    });
+    this.exportingVoters = false;
   }
 
   async assignLeader(row: Voter): Promise<void> {

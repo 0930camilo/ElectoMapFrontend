@@ -13,6 +13,10 @@ export class VotanteService {
     return this.api.get('/api/votantes', { page, size, ...filters });
   }
 
+  exportByCabecera(): Observable<Blob> {
+    return this.api.getBlob('/api/votantes/exportar');
+  }
+
   get(id: number): Observable<Voter> {
     return this.api.get(`/api/votantes/${id}`);
   }
