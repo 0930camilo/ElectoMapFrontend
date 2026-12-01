@@ -43,4 +43,4 @@
 .selected-cabecera-leaders small{color:#9297a8;font-size:9px}
 .selected-no-coordinates{padding:5px 8px;border-radius:20px;background:#fff3e6;color:#a86b24;font-size:9px;font-weight:700}
 tr.map-focused-row td{background:#f5f4ff}
-@media(max-width:600px){.map-canvas{height:280px}.map-panel{padding:15px}.location-search{align-items:stretch;flex-direction:column}.location-search-button{width:100%}.location-result{align-items:flex-start}.location-result small{display:none}}
+@media(max-width:600px){.map-canvas{height:280px}.map-panel{padding:15px}.location-search{align-items:flex-end;flex-direction:row;gap:7px}.location-search-field{flex:1;min-width:0}.location-search-field input{min-width:0}.location-search-button{width:auto;flex:none;min-height:35px;padding:0 10px;font-size:9px}.location-result{align-items:flex-start}.location-result small{display:none}}
