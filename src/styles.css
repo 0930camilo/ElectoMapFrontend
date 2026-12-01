@@ -313,7 +313,8 @@ textarea{min-height:92px}
 .filter-panel .filters-grid input,.filter-panel .filters-grid select{min-height:35px;margin-top:4px;padding:7px 9px;font-size:10px}
 .filter-panel .filter-actions{align-self:end;gap:7px;margin:0;padding:0;border:0}
 .filter-panel .filter-actions .button{min-height:35px;padding:0 11px;font-size:9px}
-.cabecera-filter-panel .filters-grid,.audit-filter-panel .filters-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),220px))}
+.cabecera-filter-panel .filters-grid{grid-template-columns:minmax(0,1fr)}
+.audit-filter-panel .filters-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),220px))}
 .cabecera-filter-panel .filter-actions,.audit-filter-panel .filter-actions{white-space:nowrap}
 .voter-filter-panel .filters-grid,.voter-filter-panel .filter-actions{grid-column:1/-1}
 .page-size{gap:7px;font-size:10px}
@@ -376,6 +377,11 @@ textarea{min-height:92px}
   .filter-panel .filters-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .filter-panel .filter-actions{grid-column:1/-1;justify-content:flex-end;margin-top:9px;padding-top:8px;border-top:1px solid #eeeef4}
   .cabecera-filter-panel .filters-grid,.audit-filter-panel .filters-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cabecera-filter-panel{grid-template-columns:minmax(0,1fr) auto;column-gap:7px}
+  .cabecera-filter-panel .filters-grid{grid-column:1;grid-template-columns:minmax(0,1fr);align-self:end}
+  .cabecera-filter-panel .filter-actions{grid-column:2;align-self:end;display:flex;gap:5px;margin:0;padding:0;border:0}
+  .cabecera-filter-panel .filter-actions .button{min-height:32px;padding:0 8px;font-size:8px}
+  .cabecera-filter-panel .cabecera-search-label-long{display:none}
   .voter-toolbar{gap:8px;padding:8px 0}
   .voter-toolbar .inline-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;width:100%;justify-content:stretch}
   .voter-toolbar .inline-tools>.button{grid-column:1/-1;width:100%}
@@ -412,6 +418,8 @@ textarea{min-height:92px}
   .inline-tools{justify-content:flex-start}
   .filter-panel .filter-actions{display:grid;grid-template-columns:1fr 1fr}
   .filter-panel .filter-actions .button{width:100%;padding:0 7px;font-size:9px}
+  .cabecera-filter-panel .filter-actions{display:flex;grid-template-columns:none}
+  .cabecera-filter-panel .filter-actions .button{width:auto;padding:0 7px;font-size:8px}
   .filter-title .muted{font-size:8px}
   .voter-toolbar .lookup .button{width:auto;flex:none}
   .login-card{padding:29px 23px}
