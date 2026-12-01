@@ -360,8 +360,8 @@ textarea{min-height:92px}
   .sidebar-toggle{display:none}
   .mobile-nav-toggle{display:grid;grid-column:2;grid-row:1}
   .mobile-nav-toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
-  .primary-nav,.sidebar-collapsed .primary-nav{display:none;grid-column:1/-1;min-width:0;flex-wrap:nowrap;gap:4px;overflow-x:auto;overflow-y:hidden;padding:10px 0 2px;scrollbar-width:thin}
-  .mobile-menu-open .primary-nav,.mobile-menu-open.sidebar-collapsed .primary-nav{display:flex}
+  .sidebar .primary-nav,.sidebar-collapsed .sidebar .primary-nav{display:none;grid-column:1/-1;min-width:0;flex-wrap:nowrap;gap:4px;overflow-x:auto;overflow-y:hidden;padding:10px 0 2px;scrollbar-width:thin}
+  .mobile-menu-open .sidebar .primary-nav,.mobile-menu-open.sidebar-collapsed .sidebar .primary-nav{display:flex}
   .primary-nav::-webkit-scrollbar{height:3px}
   .nav-group,.sidebar-collapsed .nav-group{display:contents}
   .sidebar .nav-label,.sidebar-collapsed .sidebar .nav-label{display:none}
