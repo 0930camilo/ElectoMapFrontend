@@ -183,6 +183,9 @@
             <button class="nav-link" [class.active]="section === 'eventos'" (click)="navigate('eventos')" title="Eventos">
               <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="15" rx="2"/><path d="M8 3.5v4m8-4v4M4 10h16m-11 4h3m-3 3h6"/></svg><span class="nav-text">Eventos</span>
             </button>
+            <button class="nav-link" [class.active]="section === 'frases'" (click)="navigate('frases')" title="Frases para mensajes">
+              <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11H9l-5 3v-14Z"/><path d="M8 9h8m-8 4h5"/></svg><span class="nav-text">Frases</span>
+            </button>
             <button class="nav-link" [class.active]="section === 'auditoria'" (click)="navigate('auditoria')" title="Auditoría">
               <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v4l2.5 1.5"/></svg><span class="nav-text">Auditoría</span>
             </button>
@@ -223,10 +226,12 @@
           @if (section === 'lideres' && isAdmin) { <button class="button primary" (click)="openCreate('lider')"><span>＋</span> Nuevo líder</button> }
           @if (section === 'eventos' && isAdmin) {
             <div class="page-heading-actions">
+              <button class="button outline" type="button" (click)="navigate('frases')">Administrar frases</button>
               <button class="button outline" type="button" (click)="openEmailConfiguration()">Configurar correo</button>
               <button class="button primary" type="button" (click)="openCreate('evento')"><span>＋</span> Crear evento</button>
             </div>
           }
+          @if (section === 'frases' && isAdmin) { <button class="button primary" type="button" (click)="openCreatePhrase()"><span>＋</span> Agregar frase</button> }
           @if (section === 'votantes') { <button class="button primary" (click)="openCreate('votante')"><span>＋</span> Registrar votante</button> }
         </div>
 
@@ -423,6 +428,14 @@
             @empty { <tr><td colspan="6" class="empty-cell">Todavía no hay eventos. Crea el primero para programar una actividad.</td></tr> }
           </tbody></table></div><ng-container *ngTemplateOutlet="pagination"></ng-container></div>
         }
+        @if (section === 'frases' && isAdmin) {
+          <div class="toolbar"><div class="toolbar-copy"><strong>{{ totalElements }} frases</strong><span>Las frases activas se usan en bienvenidas y mensajes de eventos</span></div><label class="page-size">Filas <select [ngModel]="size" (ngModelChange)="changeSize($event)"><option [ngValue]="10">10</option><option [ngValue]="25">25</option><option [ngValue]="50">50</option></select></label></div>
+          <div class="panel table-panel"><div class="table-scroll"><table><thead><tr><th>Frase</th><th>Estado</th><th>Uso</th><th>Acciones</th></tr></thead><tbody>
+            @for (row of frases; track row.id) { <tr><td class="description-cell">{{ row.texto }}</td><td><span class="event-chip">{{ row.activa ? 'Activa' : 'Inactiva' }}</span></td><td>{{ row.predeterminada ? 'Predeterminada' : 'Aleatoria' }}</td><td><div class="row-actions"><button class="action-icon" type="button" (click)="openEdit('frase', row)" title="Editar frase" aria-label="Editar frase">✎</button><button class="action-icon danger" type="button" (click)="deletePhrase(row)" title="Eliminar frase" aria-label="Eliminar frase">×</button></div></td></tr> }
+            @empty { <tr><td colspan="4" class="empty-cell">Todavía no hay frases. Agrega una para usarla en bienvenidas y mensajes de eventos.</td></tr> }
+          </tbody></table></div><ng-container *ngTemplateOutlet="pagination"></ng-container></div>
+          <p class="muted">Si defines una frase predeterminada, se usará en los mensajes. Si no, se elegirá una frase activa al azar.</p>
+        }
         @if (section === 'cabeceras-historicas' && isAdmin) {
           @defer (on immediate) {
             <app-cabeceras-dataset-view></app-cabeceras-dataset-view>
@@ -449,7 +462,7 @@
 }
 
 <ng-template #pagination>
-  <div class="pagination"><span>Mostrando {{ totalElements ? page * size + 1 : 0 }}–{{ page * size + (section === 'cabeceras' ? cabeceras.length : section === 'lideres' ? lideres.length : section === 'auditoria' ? auditoriaRows.length : section === 'eventos' ? eventos.length : votantes.length) }} de {{ totalElements }}</span><div><button class="page-button" (click)="changePage(-1)" [disabled]="page <= 0" aria-label="Página anterior">‹</button><span>Página <strong>{{ totalPages ? page + 1 : 0 }}</strong> de {{ totalPages }}</span><button class="page-button" (click)="changePage(1)" [disabled]="page + 1 >= totalPages" aria-label="Página siguiente">›</button></div></div>
+  <div class="pagination"><span>Mostrando {{ totalElements ? page * size + 1 : 0 }}–{{ page * size + (section === 'cabeceras' ? cabeceras.length : section === 'lideres' ? lideres.length : section === 'auditoria' ? auditoriaRows.length : section === 'eventos' ? eventos.length : section === 'frases' ? frases.length : votantes.length) }} de {{ totalElements }}</span><div><button class="page-button" (click)="changePage(-1)" [disabled]="page <= 0" aria-label="Página anterior">‹</button><span>Página <strong>{{ totalPages ? page + 1 : 0 }}</strong> de {{ totalPages }}</span><button class="page-button" (click)="changePage(1)" [disabled]="page + 1 >= totalPages" aria-label="Página siguiente">›</button></div></div>
 </ng-template>
 
 @if (modal) {
@@ -458,11 +471,11 @@
       @if (modalSaving) {
         <div class="modal-saving-overlay" role="status" aria-live="polite" aria-atomic="true">
           <span class="modal-saving-spinner" aria-hidden="true"></span>
-          <strong>{{ editingId ? 'Guardando cambios…' : modal === 'evento' ? 'Creando evento…' : 'Creando registro…' }}</strong>
+          <strong>{{ editingId ? 'Guardando cambios…' : modal === 'evento' ? 'Creando evento…' : modal === 'frase' ? 'Creando frase…' : 'Creando registro…' }}</strong>
           <span>Espera un momento, estamos procesando la información.</span>
         </div>
       }
-      <header class="modal-header"><div><p class="eyebrow">{{ editingId ? 'ACTUALIZAR REGISTRO' : 'NUEVO REGISTRO' }}</p><h2>{{ editingId ? 'Editar' : 'Crear' }} {{ modal === 'cabecera' ? 'cabecera' : modal === 'lider' ? 'líder' : modal === 'evento' ? 'evento' : 'votante' }}</h2></div><button class="icon-button close-button" (click)="closeModal()" aria-label="Cerrar">×</button></header>
+      <header class="modal-header"><div><p class="eyebrow">{{ editingId ? 'ACTUALIZAR REGISTRO' : 'NUEVO REGISTRO' }}</p><h2>{{ editingId ? 'Editar' : 'Crear' }} {{ modal === 'cabecera' ? 'cabecera' : modal === 'lider' ? 'líder' : modal === 'evento' ? 'evento' : modal === 'frase' ? 'frase' : 'votante' }}</h2></div><button class="icon-button close-button" (click)="closeModal()" aria-label="Cerrar">×</button></header>
       <form (ngSubmit)="saveEntity()">
         @if (modal === 'cabecera') {
           <div class="form-grid"><label class="span-2">Nombre<input name="nombre" [(ngModel)]="form['nombre']" required maxlength="150"></label><label>Zona<input name="zona" [(ngModel)]="form['zona']"></label><label class="span-2">Descripción<textarea name="descripcion" [(ngModel)]="form['descripcion']" rows="3"></textarea></label></div>
@@ -507,7 +520,15 @@
             <label class="span-2">Descripción<textarea name="descripcion" [(ngModel)]="form['descripcion']" rows="3" maxlength="1000" placeholder="Detalles adicionales (opcional)"></textarea></label>
           </div>
         }
-        <div class="modal-actions"><button type="button" class="button outline" (click)="closeModal()" [disabled]="modalSaving">Cancelar</button><button type="submit" class="button primary" [disabled]="modalSaving">{{ modalSaving ? 'Procesando…' : (editingId ? 'Guardar cambios' : modal === 'evento' ? 'Crear evento' : 'Crear registro') }}</button></div>
+        @if (modal === 'frase') {
+          <div class="form-grid">
+            <label class="span-2">Texto de la frase<textarea name="texto" [(ngModel)]="form['texto']" required maxlength="300" rows="3" placeholder="Escribe el mensaje para tu equipo"></textarea><small>Máximo 300 caracteres.</small></label>
+            <label class="checkbox-field"><input name="activa" type="checkbox" [ngModel]="form['activa'] === 'true'" (ngModelChange)="setPhraseActive($event)"> Activa</label>
+            <label class="checkbox-field"><input name="predeterminada" type="checkbox" [ngModel]="form['predeterminada'] === 'true'" (ngModelChange)="setPhraseDefault($event)"> Usar como predeterminada</label>
+            <p class="muted span-2">La frase predeterminada se usa en los mensajes de eventos y de bienvenida. Si no existe, se elige una frase activa al azar.</p>
+          </div>
+        }
+        <div class="modal-actions"><button type="button" class="button outline" (click)="closeModal()" [disabled]="modalSaving">Cancelar</button><button type="submit" class="button primary" [disabled]="modalSaving">{{ modalSaving ? 'Procesando…' : (editingId ? 'Guardar cambios' : modal === 'evento' ? 'Crear evento' : modal === 'frase' ? 'Agregar frase' : 'Crear registro') }}</button></div>
       </form>
     </section>
   </div>

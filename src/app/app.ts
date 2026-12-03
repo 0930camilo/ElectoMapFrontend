@@ -24,11 +24,13 @@ import { Evento, EventoEnvioResponse, EventoRequest } from './module/eventos/mod
 import { EventoService } from './module/eventos/services/evento.service';
 import { ConfiguracionCorreo } from './module/eventos/model/configuracion-correo.model';
 import { ConfiguracionCorreoService } from './module/eventos/services/configuracion-correo.service';
+import { FraseLider, FraseLiderRequest } from './module/eventos/model/frase-lider.model';
+import { FraseLiderService } from './module/eventos/services/frase-lider.service';
 import { ChatWidgetComponent } from './shared/components/chat-widget/chat-widget';
 import { CabecerasDatasetViewComponent } from './module/cabeceras/components/cabeceras-dataset-view/cabeceras-dataset-view';
 
-type Section = 'dashboard' | 'cabeceras' | 'lideres' | 'votantes' | 'importaciones' | 'eventos' | 'auditoria' | 'cabeceras-historicas';
-type Entity = 'cabecera' | 'lider' | 'votante' | 'evento';
+type Section = 'dashboard' | 'cabeceras' | 'lideres' | 'votantes' | 'importaciones' | 'eventos' | 'frases' | 'auditoria' | 'cabeceras-historicas';
+type Entity = 'cabecera' | 'lider' | 'votante' | 'evento' | 'frase';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -48,6 +50,7 @@ export class App {
   private readonly importApi = inject(ImportacionService);
   private readonly auditApi = inject(AuditoriaService);
   private readonly eventoApi = inject(EventoService);
+  private readonly fraseApi = inject(FraseLiderService);
   private readonly correoApi = inject(ConfiguracionCorreoService);
   private readonly liderApi = inject(LiderService);
   private readonly votanteApi = inject(VotanteService);
@@ -120,6 +123,7 @@ export class App {
   votantes: Voter[] = [];
   auditoriaRows: AuditEntry[] = [];
   eventos: Evento[] = [];
+  frases: FraseLider[] = [];
   cabeceraFilters: Record<string, string> = {};
   voterFilters: Record<string, string> = {};
   auditFilters: Record<string, string> = {};
@@ -262,7 +266,7 @@ export class App {
     return ({
       dashboard: 'Resumen general', cabeceras: 'Cabeceras',
       lideres: this.isLeader ? 'Mi perfil' : 'Líderes', votantes: 'Votantes',
-      importaciones: 'Importar votantes', eventos: 'Eventos', auditoria: 'Auditoría',
+      importaciones: 'Importar votantes', eventos: 'Eventos', frases: 'Frases para mensajes', auditoria: 'Auditoría',
       'cabeceras-historicas': 'Resultados históricos',
     } satisfies Record<Section, string>)[this.section];
   }
@@ -278,6 +282,7 @@ export class App {
       votantes: 'Consulta, registra y organiza a las personas de tu equipo.',
       importaciones: 'Carga registros en lote y revisa los resultados antes de guardarlos.',
       eventos: 'Programa actividades y comunica los detalles a tu equipo.',
+      frases: 'Administra los mensajes que acompañan las invitaciones y dan la bienvenida a tu equipo.',
       auditoria: 'Revisa las acciones administrativas registradas en la plataforma.',
       'cabeceras-historicas': 'Explora resultados históricos y su distribución territorial.',
     } satisfies Record<Section, string>)[this.section];
@@ -509,6 +514,7 @@ export class App {
           break;
         case 'votantes': await this.loadVotantes(); break;
         case 'eventos': await this.loadEventos(); break;
+        case 'frases': await this.loadFrases(); break;
         case 'auditoria': await this.loadAuditoria(); break;
         case 'importaciones':
           if (this.isAdmin) {
@@ -581,7 +587,7 @@ export class App {
     });
   }
 
-  openEdit(entity: Entity, value: Cabecera | Leader | Voter | Evento): void {
+  openEdit(entity: Entity, value: Cabecera | Leader | Voter | Evento | FraseLider): void {
     this.modal = entity;
     this.editingId = value.id;
     if (entity === 'cabecera') {
@@ -618,7 +624,7 @@ export class App {
         direccion: row.direccion ?? '', barrio: row.barrio ?? '',
         mesaVotacion: row.mesaVotacion, estado: row.estado, observaciones: row.observaciones ?? '',
       };
-    } else {
+    } else if (entity === 'evento') {
       const row = value as Evento;
       this.form = {
         titulo: row.titulo,
@@ -626,6 +632,13 @@ export class App {
         descripcion: row.descripcion ?? '',
         fechaHora: this.toDateTimeLocal(row.fechaHora),
         lugar: row.lugar,
+      };
+    } else {
+      const row = value as FraseLider;
+      this.form = {
+        texto: row.texto,
+        activa: String(row.activa),
+        predeterminada: String(row.predeterminada),
       };
     }
   }
@@ -787,10 +800,27 @@ export class App {
           await this.loadEventos();
           break;
         }
+        case 'frase': {
+          const fraseRequest: FraseLiderRequest = {
+            texto: value['texto'].trim(),
+            activa: value['activa'] === 'true',
+            predeterminada: value['predeterminada'] === 'true',
+          };
+          if (id) {
+            await firstValueFrom(this.fraseApi.update(id, fraseRequest));
+          } else {
+            await firstValueFrom(this.fraseApi.create(fraseRequest));
+            this.page = 0;
+          }
+          await this.loadFrases();
+          break;
+        }
         }
         this.modal = null;
-        this.notice = entity === 'evento'
-          ? id ? 'El evento se actualizó correctamente.' : 'El evento se creó correctamente.'
+        this.notice = entity === 'evento' || entity === 'frase'
+          ? id
+            ? entity === 'evento' ? 'El evento se actualizó correctamente.' : 'La frase se actualizó correctamente.'
+            : entity === 'evento' ? 'El evento se creó correctamente.' : 'La frase se creó correctamente.'
           : id ? 'Cambios guardados correctamente.' : 'Registro creado correctamente.';
       });
     } finally {
@@ -922,6 +952,33 @@ export class App {
         await this.loadEventos();
       }
       this.notice = 'El evento se eliminó correctamente.';
+    });
+  }
+
+  openCreatePhrase(): void {
+    this.openCreate('frase');
+  }
+
+  setPhraseActive(active: boolean): void {
+    this.form['activa'] = active ? 'true' : 'false';
+    if (!active) this.form['predeterminada'] = 'false';
+  }
+
+  setPhraseDefault(isDefault: boolean): void {
+    this.form['predeterminada'] = isDefault ? 'true' : 'false';
+    if (isDefault) this.form['activa'] = 'true';
+  }
+
+  async deletePhrase(row: FraseLider): Promise<void> {
+    if (!isPlatformBrowser(this.platformId) || !window.confirm(`¿Eliminar la frase "${row.texto}"?`)) return;
+    await this.run(async () => {
+      await firstValueFrom(this.fraseApi.delete(row.id));
+      await this.loadFrases();
+      if (!this.frases.length && this.page > 0) {
+        this.page -= 1;
+        await this.loadFrases();
+      }
+      this.notice = 'La frase se eliminó correctamente.';
     });
   }
 
@@ -1241,6 +1298,11 @@ export class App {
     this.setPage(result);
     this.eventos = result.content ?? [];
   }
+  private async loadFrases(): Promise<void> {
+    const result = await firstValueFrom(this.fraseApi.list(this.page, this.size));
+    this.setPage(result);
+    this.frases = result.content ?? [];
+  }
   private setPage<T>(result: Page<T>): void {
     this.page = result.page ?? 0;
     this.size = result.size ?? this.size;
@@ -1256,6 +1318,7 @@ export class App {
       case 'lider': return { nombres: '', apellidos: '', documento: '', telefono: '', email: '', username: '', password: '', cabeceraId: '', cabeceraSearch: '' };
       case 'votante': return { tipoDocumento: 'CC', numeroDocumento: '', nombres: '', apellidos: '', telefono: '', departamentoVotacion: '', municipioVotacion: '', puestoVotacion: '', direccion: '', barrio: '', mesaVotacion: '', estado: 'PENDIENTE', observaciones: '', ...(this.isAdmin ? { liderDocumento: '', liderSearch: '' } : {}) };
       case 'evento': return { titulo: '', tipo: '', descripcion: '', fechaHora: '', lugar: '' };
+      case 'frase': return { texto: '', activa: 'true', predeterminada: 'false' };
     }
   }
   private toDateTimeLocal(value: string): string {
