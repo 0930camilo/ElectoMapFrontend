@@ -26,11 +26,13 @@ import { ConfiguracionCorreo } from './module/eventos/model/configuracion-correo
 import { ConfiguracionCorreoService } from './module/eventos/services/configuracion-correo.service';
 import { FraseLider, FraseLiderRequest } from './module/eventos/model/frase-lider.model';
 import { FraseLiderService } from './module/eventos/services/frase-lider.service';
+import { RedSocial, RedSocialRequest } from './module/redes-sociales/model/red-social.model';
+import { RedSocialService } from './module/redes-sociales/services/red-social.service';
 import { ChatWidgetComponent } from './shared/components/chat-widget/chat-widget';
 import { CabecerasDatasetViewComponent } from './module/cabeceras/components/cabeceras-dataset-view/cabeceras-dataset-view';
 
-type Section = 'dashboard' | 'cabeceras' | 'lideres' | 'votantes' | 'importaciones' | 'eventos' | 'frases' | 'auditoria' | 'cabeceras-historicas';
-type Entity = 'cabecera' | 'lider' | 'votante' | 'evento' | 'frase';
+type Section = 'dashboard' | 'cabeceras' | 'lideres' | 'votantes' | 'importaciones' | 'eventos' | 'frases' | 'redes-sociales' | 'auditoria' | 'cabeceras-historicas';
+type Entity = 'cabecera' | 'lider' | 'votante' | 'evento' | 'frase' | 'red-social';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -51,6 +53,7 @@ export class App {
   private readonly auditApi = inject(AuditoriaService);
   private readonly eventoApi = inject(EventoService);
   private readonly fraseApi = inject(FraseLiderService);
+  private readonly redSocialApi = inject(RedSocialService);
   private readonly correoApi = inject(ConfiguracionCorreoService);
   private readonly liderApi = inject(LiderService);
   private readonly votanteApi = inject(VotanteService);
@@ -124,6 +127,7 @@ export class App {
   auditoriaRows: AuditEntry[] = [];
   eventos: Evento[] = [];
   frases: FraseLider[] = [];
+  redesSociales: RedSocial[] = [];
   cabeceraFilters: Record<string, string> = {};
   voterFilters: Record<string, string> = {};
   auditFilters: Record<string, string> = {};
@@ -266,7 +270,8 @@ export class App {
     return ({
       dashboard: 'Resumen general', cabeceras: 'Cabeceras',
       lideres: this.isLeader ? 'Mi perfil' : 'Líderes', votantes: 'Votantes',
-      importaciones: 'Importar votantes', eventos: 'Eventos', frases: 'Frases para mensajes', auditoria: 'Auditoría',
+      importaciones: 'Importar votantes', eventos: 'Eventos', frases: 'Frases para mensajes',
+      'redes-sociales': 'Redes sociales', auditoria: 'Auditoría',
       'cabeceras-historicas': 'Resultados históricos',
     } satisfies Record<Section, string>)[this.section];
   }
@@ -283,6 +288,7 @@ export class App {
       importaciones: 'Carga registros en lote y revisa los resultados antes de guardarlos.',
       eventos: 'Programa actividades y comunica los detalles a tu equipo.',
       frases: 'Administra los mensajes que acompañan las invitaciones y dan la bienvenida a tu equipo.',
+      'redes-sociales': 'Administra los perfiles sociales de tu organización y sus enlaces públicos.',
       auditoria: 'Revisa las acciones administrativas registradas en la plataforma.',
       'cabeceras-historicas': 'Explora resultados históricos y su distribución territorial.',
     } satisfies Record<Section, string>)[this.section];
@@ -515,6 +521,7 @@ export class App {
         case 'votantes': await this.loadVotantes(); break;
         case 'eventos': await this.loadEventos(); break;
         case 'frases': await this.loadFrases(); break;
+        case 'redes-sociales': await this.loadRedesSociales(); break;
         case 'auditoria': await this.loadAuditoria(); break;
         case 'importaciones':
           if (this.isAdmin) {
@@ -587,7 +594,7 @@ export class App {
     });
   }
 
-  openEdit(entity: Entity, value: Cabecera | Leader | Voter | Evento | FraseLider): void {
+  openEdit(entity: Entity, value: Cabecera | Leader | Voter | Evento | FraseLider | RedSocial): void {
     this.modal = entity;
     this.editingId = value.id;
     if (entity === 'cabecera') {
@@ -633,12 +640,19 @@ export class App {
         fechaHora: this.toDateTimeLocal(row.fechaHora),
         lugar: row.lugar,
       };
-    } else {
+    } else if (entity === 'frase') {
       const row = value as FraseLider;
       this.form = {
         texto: row.texto,
         activa: String(row.activa),
         predeterminada: String(row.predeterminada),
+      };
+    } else {
+      const row = value as RedSocial;
+      this.form = {
+        nombre: row.nombre,
+        enlace: row.enlace,
+        activa: String(row.activa),
       };
     }
   }
@@ -736,6 +750,10 @@ export class App {
       this.error = 'La nueva contraseña debe tener entre 12 y 72 caracteres.';
       return;
     }
+    if (entity === 'red-social' && !/^https?:\/\/.+/i.test(value['enlace'].trim())) {
+      this.error = 'El enlace debe comenzar con http:// o https://.';
+      return;
+    }
     this.modalSaving = true;
     try {
       await this.run(async () => {
@@ -815,12 +833,29 @@ export class App {
           await this.loadFrases();
           break;
         }
+        case 'red-social': {
+          const redSocialRequest: RedSocialRequest = {
+            nombre: value['nombre'].trim(),
+            enlace: value['enlace'].trim(),
+            activa: value['activa'] === 'true',
+          };
+          if (id) {
+            await firstValueFrom(this.redSocialApi.update(id, redSocialRequest));
+          } else {
+            await firstValueFrom(this.redSocialApi.create(redSocialRequest));
+            this.page = 0;
+          }
+          await this.loadRedesSociales();
+          break;
+        }
         }
         this.modal = null;
-        this.notice = entity === 'evento' || entity === 'frase'
+        this.notice = entity === 'evento' || entity === 'frase' || entity === 'red-social'
           ? id
-            ? entity === 'evento' ? 'El evento se actualizó correctamente.' : 'La frase se actualizó correctamente.'
-            : entity === 'evento' ? 'El evento se creó correctamente.' : 'La frase se creó correctamente.'
+            ? entity === 'evento' ? 'El evento se actualizó correctamente.'
+              : entity === 'frase' ? 'La frase se actualizó correctamente.' : 'La red social se actualizó correctamente.'
+            : entity === 'evento' ? 'El evento se creó correctamente.'
+              : entity === 'frase' ? 'La frase se creó correctamente.' : 'La red social se creó correctamente.'
           : id ? 'Cambios guardados correctamente.' : 'Registro creado correctamente.';
       });
     } finally {
@@ -979,6 +1014,23 @@ export class App {
         await this.loadFrases();
       }
       this.notice = 'La frase se eliminó correctamente.';
+    });
+  }
+
+  openCreateSocialNetwork(): void {
+    this.openCreate('red-social');
+  }
+
+  async deleteSocialNetwork(row: RedSocial): Promise<void> {
+    if (!isPlatformBrowser(this.platformId) || !window.confirm(`¿Eliminar la red social "${row.nombre}"?`)) return;
+    await this.run(async () => {
+      await firstValueFrom(this.redSocialApi.delete(row.id));
+      await this.loadRedesSociales();
+      if (!this.redesSociales.length && this.page > 0) {
+        this.page -= 1;
+        await this.loadRedesSociales();
+      }
+      this.notice = 'La red social se eliminó correctamente.';
     });
   }
 
@@ -1303,6 +1355,11 @@ export class App {
     this.setPage(result);
     this.frases = result.content ?? [];
   }
+  private async loadRedesSociales(): Promise<void> {
+    const result = await firstValueFrom(this.redSocialApi.list(this.page, this.size));
+    this.setPage(result);
+    this.redesSociales = result.content ?? [];
+  }
   private setPage<T>(result: Page<T>): void {
     this.page = result.page ?? 0;
     this.size = result.size ?? this.size;
@@ -1319,6 +1376,7 @@ export class App {
       case 'votante': return { tipoDocumento: 'CC', numeroDocumento: '', nombres: '', apellidos: '', telefono: '', departamentoVotacion: '', municipioVotacion: '', puestoVotacion: '', direccion: '', barrio: '', mesaVotacion: '', estado: 'PENDIENTE', observaciones: '', ...(this.isAdmin ? { liderDocumento: '', liderSearch: '' } : {}) };
       case 'evento': return { titulo: '', tipo: '', descripcion: '', fechaHora: '', lugar: '' };
       case 'frase': return { texto: '', activa: 'true', predeterminada: 'false' };
+      case 'red-social': return { nombre: '', enlace: '', activa: 'true' };
     }
   }
   private toDateTimeLocal(value: string): string {
