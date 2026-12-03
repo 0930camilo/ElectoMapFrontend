@@ -314,6 +314,7 @@
           </tbody></table></div><ng-container *ngTemplateOutlet="pagination"></ng-container></div>
         }
 
+
         @if (section === 'lideres' && isAdmin) {
           <div class="toolbar"><div class="toolbar-copy"><strong>{{ totalElements }} líderes</strong><span>Líderes asociados a tus cabeceras</span></div><label class="page-size">Filas <select [ngModel]="size" (ngModelChange)="changeSize($event)"><option [ngValue]="10">10</option><option [ngValue]="25">25</option><option [ngValue]="50">50</option></select></label></div>
           <div class="panel table-panel"><div class="table-scroll"><table><thead><tr><th>Líder</th><th>Documento</th><th>Contacto</th><th>Cabecera</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
