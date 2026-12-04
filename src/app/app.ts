@@ -270,7 +270,7 @@ export class App {
     return ({
       dashboard: 'Resumen general', cabeceras: 'Cabeceras',
       lideres: this.isLeader ? 'Mi perfil' : 'Líderes', votantes: 'Votantes',
-      importaciones: 'Importar votantes', eventos: 'Eventos', frases: 'Frases para mensajes',
+      importaciones: 'Importar votantes', eventos: 'Eventos', frases: 'Lemas',
       'redes-sociales': 'Redes sociales', auditoria: 'Auditoría',
       'cabeceras-historicas': 'Resultados históricos',
     } satisfies Record<Section, string>)[this.section];
@@ -287,7 +287,7 @@ export class App {
       votantes: 'Consulta, registra y organiza a las personas de tu equipo.',
       importaciones: 'Carga registros en lote y revisa los resultados antes de guardarlos.',
       eventos: 'Programa actividades y comunica los detalles a tu equipo.',
-      frases: 'Administra los mensajes que acompañan las invitaciones y dan la bienvenida a tu equipo.',
+      frases: 'Administra los lemas que acompañan las invitaciones y dan la bienvenida a tu equipo.',
       'redes-sociales': 'Administra los perfiles sociales de tu organización y sus enlaces públicos.',
       auditoria: 'Revisa las acciones administrativas registradas en la plataforma.',
       'cabeceras-historicas': 'Explora resultados históricos y su distribución territorial.',
@@ -853,9 +853,9 @@ export class App {
         this.notice = entity === 'evento' || entity === 'frase' || entity === 'red-social'
           ? id
             ? entity === 'evento' ? 'El evento se actualizó correctamente.'
-              : entity === 'frase' ? 'La frase se actualizó correctamente.' : 'La red social se actualizó correctamente.'
+              : entity === 'frase' ? 'El lema se actualizó correctamente.' : 'La red social se actualizó correctamente.'
             : entity === 'evento' ? 'El evento se creó correctamente.'
-              : entity === 'frase' ? 'La frase se creó correctamente.' : 'La red social se creó correctamente.'
+              : entity === 'frase' ? 'El lema se creó correctamente.' : 'La red social se creó correctamente.'
           : id ? 'Cambios guardados correctamente.' : 'Registro creado correctamente.';
       });
     } finally {
@@ -1005,7 +1005,7 @@ export class App {
   }
 
   async deletePhrase(row: FraseLider): Promise<void> {
-    if (!isPlatformBrowser(this.platformId) || !window.confirm(`¿Eliminar la frase "${row.texto}"?`)) return;
+    if (!isPlatformBrowser(this.platformId) || !window.confirm(`¿Eliminar el lema "${row.texto}"?`)) return;
     await this.run(async () => {
       await firstValueFrom(this.fraseApi.delete(row.id));
       await this.loadFrases();
@@ -1013,7 +1013,7 @@ export class App {
         this.page -= 1;
         await this.loadFrases();
       }
-      this.notice = 'La frase se eliminó correctamente.';
+      this.notice = 'El lema se eliminó correctamente.';
     });
   }
 
